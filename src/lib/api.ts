@@ -4,6 +4,7 @@
  */
 import { supabase, hasSupabaseConfig } from './supabase';
 import * as demo from './demo';
+import type { DraftPayload } from '../components/program/programDraft';
 import type {
   Assignment,
   Exercise,
@@ -208,7 +209,9 @@ export async function getDayDetail(
 
   type Row = ProgramExercise & { exercise: Exercise; progressions: Progression[] };
 
-  const items: ExerciseWithDetail[] = ((rows ?? []) as Row[]).map((row) => ({
+  // Embedded selects can't be inferred from a hand-written schema (no
+  // Relationships metadata), so the shape is asserted here.
+  const items: ExerciseWithDetail[] = ((rows ?? []) as unknown as Row[]).map((row) => ({
     ...row,
     exercise: row.exercise,
     target: applyProgression(
@@ -575,4 +578,171 @@ export async function getClientSessions(clientId: string): Promise<Session[]> {
 
   if (error) throw error;
   return data ?? [];
+}
+
+/* --------------------------------------------------------- program editor --- */
+
+/**
+ * Persists a whole draft in one go: the program row, its days, exercises and
+ * per-week progressions. Rows dropped in the editor are deleted, so the saved
+ * program always mirrors the draft exactly.
+ */
+export async function saveProgramDraft(
+  payload: DraftPayload,
+  ownerId: string,
+): Promise<string> {
+  if (!hasSupabaseConfig) {
+    await delay();
+
+    const programId = payload.program.id ?? `demo-program-${crypto.randomUUID()}`;
+    const existing = db.programs.find((p) => p.id === programId);
+
+    if (existing) {
+      existing.name = payload.program.name;
+      existing.weeks = payload.program.weeks;
+      existing.updated_at = new Date().toISOString();
+    } else {
+      db.programs.push({
+        id: programId,
+        name: payload.program.name,
+        description: null,
+        owner_id: ownerId,
+        is_template: true,
+        weeks: payload.program.weeks,
+        assigned_clients_count: 0,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+
+    const dayIds = new Set(payload.days.map((d) => d.id));
+    const staleDays = db.days.filter((d) => d.program_id === programId && !dayIds.has(d.id));
+    for (const day of staleDays) {
+      db.programExercises = db.programExercises.filter((e) => e.program_day_id !== day.id);
+    }
+    db.days = db.days.filter((d) => d.program_id !== programId || dayIds.has(d.id));
+
+    for (const day of payload.days) {
+      const current = db.days.find((d) => d.id === day.id);
+      if (current) {
+        current.label = day.label;
+        current.order_index = day.order_index;
+      } else {
+        db.days.push({
+          id: day.id,
+          program_id: programId,
+          label: day.label,
+          order_index: day.order_index,
+          notes: null,
+          created_at: new Date().toISOString(),
+        });
+      }
+    }
+
+    const exerciseIds = new Set(payload.exercises.map((e) => e.id));
+    db.programExercises = db.programExercises.filter(
+      (e) => !dayIds.has(e.program_day_id) || exerciseIds.has(e.id),
+    );
+    db.progressions = db.progressions.filter((p) => exerciseIds.has(p.program_exercise_id));
+
+    for (const exercise of payload.exercises) {
+      const current = db.programExercises.find((e) => e.id === exercise.id);
+      if (current) {
+        Object.assign(current, exercise);
+      } else {
+        db.programExercises.push({
+          ...exercise,
+          weight: null,
+          rest_seconds: 90,
+          tempo: null,
+          rpe: null,
+          created_at: new Date().toISOString(),
+        });
+      }
+    }
+
+    for (const progression of payload.progressions) {
+      const current = db.progressions.find(
+        (p) =>
+          p.program_exercise_id === progression.program_exercise_id &&
+          p.week_number === progression.week_number,
+      );
+      if (current) {
+        Object.assign(current, progression);
+      } else {
+        db.progressions.push({
+          id: `demo-progression-${crypto.randomUUID()}`,
+          ...progression,
+          weight: null,
+          rest_seconds: null,
+          rpe: null,
+          notes: null,
+          created_at: new Date().toISOString(),
+        });
+      }
+    }
+
+    return programId;
+  }
+
+  const { data: program, error: programError } = await supabase
+    .from('programs')
+    .upsert({
+      ...(payload.program.id ? { id: payload.program.id } : {}),
+      name: payload.program.name,
+      weeks: payload.program.weeks,
+      owner_id: ownerId,
+      is_template: true,
+    })
+    .select('id')
+    .single();
+
+  if (programError) throw programError;
+  const programId = program.id;
+
+  // Days: upsert the survivors, then drop whatever the editor removed.
+  const { error: daysError } = await supabase
+    .from('program_days')
+    .upsert(payload.days.map((day) => ({ ...day, program_id: programId })));
+  if (daysError) throw daysError;
+
+  const keptDayIds = payload.days.map((d) => d.id);
+  const { error: staleDaysError } = await supabase
+    .from('program_days')
+    .delete()
+    .eq('program_id', programId)
+    .not('id', 'in', `(${keptDayIds.join(',')})`);
+  if (staleDaysError) throw staleDaysError;
+
+  if (payload.exercises.length > 0) {
+    const { error: exercisesError } = await supabase
+      .from('program_exercises')
+      .upsert(payload.exercises);
+    if (exercisesError) throw exercisesError;
+  }
+
+  const keptExerciseIds = payload.exercises.map((e) => e.id);
+  const { error: staleExercisesError } = await supabase
+    .from('program_exercises')
+    .delete()
+    .in('program_day_id', keptDayIds)
+    .not('id', 'in', `(${keptExerciseIds.length > 0 ? keptExerciseIds.join(',') : 'null'})`);
+  if (staleExercisesError) throw staleExercisesError;
+
+  if (keptExerciseIds.length > 0) {
+    const { error: clearError } = await supabase
+      .from('progressions')
+      .delete()
+      .in('program_exercise_id', keptExerciseIds);
+    if (clearError) throw clearError;
+  }
+
+  if (payload.progressions.length > 0) {
+    const { error: progressionsError } = await supabase
+      .from('progressions')
+      .insert(payload.progressions);
+    if (progressionsError) throw progressionsError;
+  }
+
+  return programId;
 }

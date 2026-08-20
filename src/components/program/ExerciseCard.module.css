@@ -1,0 +1,136 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-7);
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: var(--stroke-1) solid var(--color-westar);
+  border-radius: var(--radius-8);
+}
+
+.standalone {
+  background: var(--color-off-white);
+}
+
+/* Inside a superset the card is white so it lifts off the violet tint. */
+.nested {
+  background: var(--color-white);
+}
+
+.dragging {
+  opacity: 0.5;
+  position: relative;
+  z-index: var(--z-float);
+}
+
+/* --------------------------------------------------------------- header --- */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+  height: 20px;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  flex: 1;
+}
+
+.grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--color-cloud);
+  cursor: grab;
+  touch-action: none;
+  transition: color var(--transition-fast);
+}
+
+.grip:hover {
+  color: var(--color-friar-gray);
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  padding: 0 var(--space-4);
+  margin-left: calc(var(--space-4) * -1);
+  background: none;
+  border: var(--stroke-1) solid transparent;
+  border-radius: var(--radius-6);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-flat);
+  color: var(--color-dark-grey);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.name:hover {
+  border-color: var(--color-westar);
+}
+
+.name:focus {
+  background: var(--color-white);
+  border-color: var(--color-cloud);
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: var(--radius-6);
+  color: var(--color-friar-gray);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.remove:hover {
+  background: var(--color-westar);
+  color: var(--color-dark-grey);
+}
+
+/* ----------------------------------------------------------------- note --- */
+.noteRow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: var(--space-4) 0;
+}
+
+.note {
+  width: 100%;
+  resize: vertical;
+  padding: var(--space-6) var(--space-8);
+  background: var(--color-white);
+  border: var(--stroke-1) solid var(--color-westar);
+  border-radius: var(--radius-6);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-body);
+  color: var(--color-dark-grey);
+}
+
+.note::placeholder {
+  color: var(--color-grey);
+}

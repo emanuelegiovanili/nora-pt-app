@@ -1,0 +1,100 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.legend {
+  padding: 0;
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-grey);
+  line-height: var(--line-height-flat);
+}
+
+/* -------------------------------------------------------------- options --- */
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-10) var(--space-12);
+  border: var(--stroke-1) solid var(--border-default);
+  border-radius: var(--radius-8);
+  font-size: var(--font-size-13);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.option:hover {
+  background: var(--color-pampas);
+}
+
+.optionSelected {
+  background: var(--color-titan-white);
+  border-color: var(--color-chetwode-blue);
+}
+
+.option input {
+  accent-color: var(--color-blue-violet);
+  margin: 0;
+}
+
+/* --------------------------------------------------------------- effort --- */
+.effort {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.effortDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-6);
+  background: var(--color-off-white);
+  border: var(--stroke-1) solid var(--border-default);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-chicago);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.effortActive {
+  background: var(--color-blue-violet);
+  border-color: var(--color-blue-violet);
+  color: var(--color-titan-white);
+}
+
+/* ------------------------------------------------------------- textarea --- */
+.textarea {
+  width: 100%;
+  padding: var(--space-8) var(--space-12);
+  background: var(--color-off-white);
+  border: var(--stroke-1) solid var(--border-default);
+  border-radius: var(--radius-6);
+  font-size: var(--font-size-13);
+  color: var(--text-primary);
+  resize: vertical;
+}
+
+.error {
+  font-size: var(--font-size-12);
+  color: var(--status-danger-fg);
+}

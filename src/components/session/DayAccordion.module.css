@@ -1,0 +1,210 @@
+.day {
+  width: 100%;
+}
+
+/* --------------------------------------------------------------- header --- */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  width: 100%;
+  padding: var(--space-12);
+  border-radius: var(--radius-8);
+  text-align: left;
+  transition: background-color var(--transition-fast);
+}
+
+.headerCompleted {
+  background: var(--color-titan-white);
+  border: var(--stroke-1) solid var(--color-titan-white);
+}
+
+.headerOutlined {
+  background: var(--bg-surface);
+  border: var(--stroke-1) solid var(--color-westar);
+}
+
+.headerExpanded {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-20);
+  min-width: 0;
+}
+
+.dayLabel {
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-dark-grey);
+  line-height: var(--line-height-flat);
+}
+
+.statusDone,
+.statusProgress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--font-size-12);
+  font-style: italic;
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-flat);
+}
+
+.statusDone {
+  color: var(--color-chetwode-blue);
+}
+
+.statusProgress {
+  color: var(--color-chicago);
+}
+
+.chevron {
+  color: var(--color-dark-grey);
+  transition: transform var(--transition-fast);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+/* ----------------------------------------------------------------- body --- */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding: var(--space-8);
+  background: var(--bg-surface);
+  border: var(--stroke-1) solid var(--color-titan-white);
+  border-top: none;
+  border-radius: 0 0 var(--radius-8) var(--radius-8);
+}
+
+.hint {
+  font-size: var(--font-size-12);
+  color: var(--color-friar-gray);
+  padding: var(--space-4);
+}
+
+/* ------------------------------------------------------------- exercise --- */
+.exercise {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+}
+
+.exerciseHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.caption {
+  font-size: var(--font-size-10);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-chicago);
+  line-height: var(--line-height-flat);
+}
+
+.exerciseName {
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-dark-grey);
+  line-height: var(--line-height-flat);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exerciseRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.pills {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-2);
+  background: var(--color-titan-white);
+  color: var(--color-chetwode-blue);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-flat);
+}
+
+.pillDone {
+  background: var(--color-blue-violet);
+  color: var(--color-titan-white);
+}
+
+.values {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-shrink: 0;
+}
+
+.value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-6);
+  background: var(--color-off-white);
+}
+
+.valueNumber {
+  font-size: var(--font-size-12);
+  color: var(--color-dark-grey);
+  line-height: var(--line-height-flat);
+}
+
+.valueUnit {
+  font-size: var(--font-size-11);
+  color: var(--color-grey);
+  line-height: var(--line-height-flat);
+}
+
+/* ------------------------------------------------------------- superset --- */
+/* Matches the admin editor: titan-white tint plus a 2px accent left rail. */
+.superset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding: var(--space-8);
+  padding-left: var(--space-10);
+  background: var(--color-titan-white);
+  border-left: var(--stroke-2) solid var(--color-chetwode-blue);
+  border-radius: 0 var(--radius-6) var(--radius-6) 0;
+}
+
+.supersetLabel {
+  font-size: var(--font-size-10);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-chetwode-blue);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wide);
+  line-height: var(--line-height-flat);
+}
+
+.superset .value {
+  background: var(--bg-surface);
+}

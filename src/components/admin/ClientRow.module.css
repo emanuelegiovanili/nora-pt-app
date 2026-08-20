@@ -1,0 +1,91 @@
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.list > li + li {
+  border-top: var(--stroke-1) solid var(--color-pampas);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-12) var(--space-20);
+  background: transparent;
+  text-align: left;
+}
+
+.clickable {
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.clickable:hover {
+  background: var(--bg-app);
+}
+
+.clickable:focus-visible {
+  outline-offset: -2px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-flat);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  font-size: var(--font-size-12);
+  color: var(--color-grey);
+}
+
+.metaText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.warning {
+  flex-shrink: 0;
+  color: var(--status-warning-fg);
+  white-space: nowrap;
+}
+
+.chip,
+.action {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Long feedback chips are the first thing to go when the column narrows. */
+@media (max-width: 860px) {
+  .chip {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .row {
+    padding: var(--space-12) var(--space-16);
+  }
+}

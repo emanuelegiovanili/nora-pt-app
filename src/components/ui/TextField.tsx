@@ -1,7 +1,8 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import styles from './TextField.module.css';
 
-export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
+// `size` is redefined as a design-system scale, so the native numeric attr is dropped.
+export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   label?: string;
   icon?: ReactNode;
   adornment?: ReactNode;

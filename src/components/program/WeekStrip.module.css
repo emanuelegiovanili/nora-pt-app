@@ -1,0 +1,125 @@
+.strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  /* Room for the focus ring of the first/last pill. */
+  padding: 2px;
+  margin: -2px;
+}
+
+.pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex: 0 0 143px;
+  width: 143px;
+  height: 48px;
+  padding: var(--space-5) var(--space-7);
+  background: var(--color-white);
+  border: var(--stroke-1) solid var(--color-westar);
+  border-radius: var(--radius-6);
+  overflow: hidden;
+}
+
+.week {
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-flat);
+  color: var(--color-grey);
+  text-align: center;
+}
+
+.values {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 24px;
+}
+
+.field {
+  width: 36px;
+  height: 24px;
+  padding: 0 var(--space-4);
+  text-align: center;
+  background: var(--color-off-white);
+  border: var(--stroke-1) solid var(--color-westar);
+  border-radius: var(--radius-6);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-flat);
+  color: var(--color-dark-grey);
+  transition: border-color var(--transition-fast);
+}
+
+.field:hover,
+.load:hover {
+  border-color: var(--color-cloud);
+}
+
+/* The spinners would not fit inside a 36px field. */
+.field::-webkit-outer-spin-button,
+.field::-webkit-inner-spin-button,
+.loadInput::-webkit-outer-spin-button,
+.loadInput::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.field[type='number'],
+.loadInput[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.separator {
+  width: 7px;
+  text-align: center;
+  font-size: var(--font-size-11);
+  line-height: var(--line-height-flat);
+  color: var(--color-grey);
+}
+
+/* The load field renders as a composite "+N%" inside one 36 × 24 box. */
+.load {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 24px;
+  padding: 0 var(--space-2);
+  background: var(--color-white);
+  border: var(--stroke-1) solid var(--color-westar);
+  border-radius: var(--radius-6);
+  transition: border-color var(--transition-fast);
+}
+
+.load:focus-within {
+  border-color: var(--color-chetwode-blue);
+}
+
+.affix {
+  font-size: var(--font-size-11);
+  line-height: var(--line-height-flat);
+  color: var(--color-grey);
+}
+
+.loadInput {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-flat);
+  color: var(--color-dark-grey);
+}
+
+.loadInput:focus-visible {
+  outline: none;
+}

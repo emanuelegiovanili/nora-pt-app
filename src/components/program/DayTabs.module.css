@@ -1,0 +1,80 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding-bottom: var(--space-4);
+}
+
+.tabWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tab {
+  height: 34px;
+  padding: 0 var(--space-16);
+  border: var(--stroke-1) solid var(--border-default);
+  border-radius: var(--radius-8);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.tab:hover {
+  border-color: var(--border-accent);
+  color: var(--text-primary);
+}
+
+.tabActive {
+  border-color: var(--color-dark-grey);
+  background: var(--color-dark-grey);
+  color: var(--text-on-chrome);
+}
+
+.tabDragging {
+  opacity: 0.6;
+  cursor: grabbing;
+}
+
+/* Sits on the selected tab; only rendered when more than one day exists. */
+.removeDay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: calc(var(--space-6) * -1);
+  border-radius: 50%;
+  background: var(--color-tuna);
+  color: var(--text-on-chrome);
+  transition: background var(--transition-fast);
+}
+
+.removeDay:hover {
+  background: var(--feedback-pain-fg);
+}
+
+.addDay {
+  height: 34px;
+  padding: 0 var(--space-12);
+  border: var(--stroke-1) dashed var(--border-strong);
+  border-radius: var(--radius-8);
+  color: var(--text-muted);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.addDay:hover {
+  border-color: var(--border-accent);
+  color: var(--text-accent);
+}
