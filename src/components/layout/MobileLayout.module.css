@@ -1,0 +1,63 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-app);
+  margin: 0 auto;
+  max-width: 520px;
+  position: relative;
+}
+
+/* The dark top bar lives in MobileTopBar.module.css — shared with the
+   full-screen workout route, which renders outside this layout. */
+
+/* ------------------------------------------------------------- content --- */
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: var(--mobile-content-width);
+  margin: 0 auto;
+  padding: var(--space-16) 0 calc(var(--tabbar-height) + var(--space-40));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+/* -------------------------------------------------------------- tab bar --- */
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 520px;
+  z-index: var(--z-tabbar);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-40) calc(var(--space-20) + env(safe-area-inset-bottom));
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-nav);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-10);
+  width: 44px;
+  padding: var(--space-8) 0;
+  border-top: var(--stroke-2) solid transparent;
+  color: var(--color-grey);
+  font-size: var(--font-size-10);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-flat);
+  transition: color var(--transition-fast);
+}
+
+.tabActive {
+  border-top-color: var(--color-black);
+  color: var(--color-black);
+}

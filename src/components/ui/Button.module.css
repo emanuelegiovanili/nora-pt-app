@@ -1,0 +1,131 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  height: 35px;
+  padding: 0 var(--space-20);
+  border-radius: var(--radius-8);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-flat);
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.button:disabled {
+  opacity: 0.45;
+}
+
+/* ------------------------------------------------------------- variants --- */
+.primary {
+  background: var(--color-dark-grey);
+  color: var(--color-off-white);
+  border: var(--stroke-1) solid var(--color-dark-grey);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--color-tuna);
+  border-color: var(--color-tuna);
+}
+
+.primary:active:not(:disabled) {
+  background: var(--color-black);
+  border-color: var(--color-black);
+}
+
+.secondary {
+  background: transparent;
+  color: var(--color-dark-grey);
+  border: var(--stroke-1) solid var(--color-dark-grey);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--color-pampas);
+}
+
+.secondary:active:not(:disabled) {
+  background: var(--color-westar);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: var(--stroke-1) solid transparent;
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--color-pampas);
+  color: var(--text-primary);
+}
+
+.accent {
+  background: var(--color-blue-violet);
+  color: var(--color-titan-white);
+  border: var(--stroke-1) solid var(--color-blue-violet);
+}
+
+.accent:hover:not(:disabled) {
+  background: var(--color-chetwode-blue);
+  border-color: var(--color-chetwode-blue);
+}
+
+.danger {
+  background: transparent;
+  color: var(--feedback-pain-fg);
+  border: var(--stroke-1) solid var(--feedback-pain-fg);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--feedback-pain-bg);
+}
+
+/* ---------------------------------------------------------------- sizes --- */
+.sm {
+  height: 28px;
+  padding: 0 var(--space-12);
+  font-size: var(--font-size-12);
+}
+
+.lg {
+  height: 44px;
+  padding: 0 var(--space-24);
+}
+
+.block {
+  width: 100%;
+}
+
+.iconOnly {
+  width: 35px;
+  padding: 0;
+}
+
+.iconOnly.sm {
+  width: 28px;
+}
+
+.iconOnly.lg {
+  width: 44px;
+}
+
+/* -------------------------------------------------------------- loading --- */
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-pill);
+  animation: spin 640ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

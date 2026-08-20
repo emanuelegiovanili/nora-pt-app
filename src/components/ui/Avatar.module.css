@@ -1,0 +1,39 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--color-tuna);
+  color: var(--color-off-white);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-flat);
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.sm {
+  width: 24px;
+  height: 24px;
+  font-size: var(--font-size-10);
+}
+
+.lg {
+  width: 34px;
+  height: 34px;
+  font-size: var(--font-size-14);
+}
+
+/* Row avatars on light surfaces use the two tones from the admin client list. */
+.success {
+  background: var(--color-loafer);
+  color: var(--color-dell);
+}
+
+.neutral {
+  background: var(--color-pampas);
+  color: var(--color-grey);
+}
