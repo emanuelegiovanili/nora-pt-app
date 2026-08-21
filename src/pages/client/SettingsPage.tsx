@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { fullName } from '../../types/database';
 import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { Avatar } from '../../components/ui/Avatar';
@@ -9,6 +10,7 @@ import styles from './SettingsPage.module.css';
 
 export default function SettingsPage() {
   const profile = useAuthStore((s) => s.profile);
+  const profileName = profile ? fullName(profile) : '';
   const signOut = useAuthStore((s) => s.signOut);
   const navigate = useNavigate();
 
@@ -29,9 +31,9 @@ export default function SettingsPage() {
   return (
     <div className={styles.page}>
       <section className={styles.profile}>
-        <Avatar name={profile?.full_name || 'Nora'} size="lg" />
+        <Avatar name={profileName || 'Nora'} size="lg" />
         <div className={styles.profileText}>
-          <span className={styles.name}>{profile?.full_name || 'Utente'}</span>
+          <span className={styles.name}>{profileName || 'Utente'}</span>
           <span className={styles.email}>{profile?.email}</span>
         </div>
       </section>

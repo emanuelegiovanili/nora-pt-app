@@ -51,47 +51,38 @@
   margin: 0;
 }
 
-/* --------------------------------------------------------------- effort --- */
-.effort {
+/* -------------------------------------------------------------- choices --- */
+.choices {
   display: flex;
   align-items: center;
   gap: var(--space-4);
   flex-wrap: wrap;
 }
 
-.effortDot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
+.choice {
+  flex: 1 1 0;
+  padding: var(--space-8) var(--space-12);
   border-radius: var(--radius-6);
   background: var(--color-off-white);
   border: var(--stroke-1) solid var(--border-default);
   font-size: var(--font-size-12);
   font-weight: var(--font-weight-medium);
   color: var(--color-chicago);
+  cursor: pointer;
   transition:
     background-color var(--transition-fast),
     color var(--transition-fast);
 }
 
-.effortActive {
+.choiceActive {
   background: var(--color-blue-violet);
   border-color: var(--color-blue-violet);
   color: var(--color-titan-white);
 }
 
-/* ------------------------------------------------------------- textarea --- */
-.textarea {
-  width: 100%;
-  padding: var(--space-8) var(--space-12);
-  background: var(--color-off-white);
-  border: var(--stroke-1) solid var(--border-default);
-  border-radius: var(--radius-6);
-  font-size: var(--font-size-13);
-  color: var(--text-primary);
-  resize: vertical;
+.hint {
+  font-size: var(--font-size-12);
+  color: var(--color-grey);
 }
 
 .error {

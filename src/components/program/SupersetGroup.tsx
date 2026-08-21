@@ -7,7 +7,8 @@ import { memberDragId, type DraftExercise, type WeekField } from './programDraft
 import styles from './SupersetGroup.module.css';
 
 export interface SupersetGroupProps {
-  group: string;
+  /** `superset_groups.label` — "Superset" unless the trainer renamed it. */
+  label: string;
   dragId: string;
   items: DraftExercise[];
   weeks: number;
@@ -16,12 +17,14 @@ export interface SupersetGroupProps {
   onUngroup: () => void;
   onNoteChange: (note: string) => void;
   onRenameExercise: (exerciseId: string, name: string) => void;
+  onLoadTargetChange: (exerciseId: string, load: string) => void;
   onRemoveExercise: (exerciseId: string) => void;
   onWeekChange: (exerciseId: string, week: number, field: WeekField, value: string) => void;
 }
 
 /** Violet container wrapping the exercises that make up one superset. */
 export function SupersetGroup({
+  label,
   dragId,
   items,
   weeks,
@@ -30,6 +33,7 @@ export function SupersetGroup({
   onUngroup,
   onNoteChange,
   onRenameExercise,
+  onLoadTargetChange,
   onRemoveExercise,
   onWeekChange,
 }: SupersetGroupProps) {
@@ -44,7 +48,7 @@ export function SupersetGroup({
       className={[styles.group, isDragging ? styles.dragging : ''].filter(Boolean).join(' ')}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       role="group"
-      aria-label="Superset"
+      aria-label={label}
     >
       <div className={styles.header}>
         <div className={styles.headerLeft}>
@@ -59,7 +63,7 @@ export function SupersetGroup({
             >
               <GripVertical size={16} />
             </button>
-            <span className={styles.title}>Superset</span>
+            <span className={styles.title}>{label}</span>
           </span>
           <AddChipButton label="Aggiungi esercizio al superset" onClick={onAddMember} />
         </div>
@@ -83,6 +87,7 @@ export function SupersetGroup({
               variant="nested"
               dragId={memberDragId(item.id)}
               onRename={(name) => onRenameExercise(item.id, name)}
+              onLoadTargetChange={(load) => onLoadTargetChange(item.id, load)}
               onRemove={() => onRemoveExercise(item.id)}
               onWeekChange={(week, field, value) => onWeekChange(item.id, week, field, value)}
             />

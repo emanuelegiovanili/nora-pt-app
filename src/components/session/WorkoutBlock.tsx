@@ -1,5 +1,6 @@
 import { Check, StickyNote } from 'lucide-react';
 import type { ExerciseBlock, ExerciseWithDetail } from '../../lib/api';
+import { parseLoad } from '../../types/database';
 import {
   draftKey,
   firstOpenRound,
@@ -21,12 +22,12 @@ export interface WorkoutBlockProps {
   numbers: Map<string, number>;
   drafts: DraftMap;
   onValueChange: (
-    programExerciseId: string,
+    exerciseInstanceId: string,
     setNumber: number,
-    field: 'reps' | 'weight',
+    field: 'reps' | 'load',
     value: string,
   ) => void;
-  onValueCommit: (programExerciseId: string, setNumber: number) => void;
+  onValueCommit: (exerciseInstanceId: string, setNumber: number) => void;
   onConfirmRound: (block: ExerciseBlock, round: number) => void;
   onUndoRound: (block: ExerciseBlock, round: number) => void;
   onOpenNotes: (subtitle: string, body: string) => void;
@@ -37,7 +38,7 @@ export interface WorkoutBlockProps {
 /**
  * One card of the active workout: either a standalone exercise or a whole
  * superset. A superset shares a single set pill and a single confirm button
- * per round, with one reps/weight input stacked per member exercise.
+ * per round, with one reps/load input stacked per member exercise.
  */
 export function WorkoutBlock({
   block,
@@ -53,29 +54,30 @@ export function WorkoutBlock({
   const rounds = roundCountOf(block);
   const openRound = firstOpenRound(block, drafts);
 
+  const groupLabel = block.label ?? 'Superset';
   const noted = block.items.filter((item) => noteOf(item) !== null);
-  const notesSubtitle = block.isSuperset ? 'Superset' : (block.items[0]?.exercise.name ?? '');
+  const notesSubtitle = block.isSuperset ? groupLabel : (block.items[0]?.name ?? '');
   const notesBody = block.isSuperset
-    ? noted.map((item) => `${item.exercise.name}\n${noteOf(item)}`).join('\n\n')
+    ? noted.map((item) => `${item.name}\n${noteOf(item)}`).join('\n\n')
     : (noteOf(block.items[0]) ?? '');
 
   return (
     <article className={styles.card}>
       {block.isSuperset ? (
         <header className={styles.supersetHeader}>
-          <h2 className={styles.cardTitle}>Superset</h2>
+          <h2 className={styles.cardTitle}>{groupLabel}</h2>
           <div className={styles.chips}>
             {block.items.map((item, index) => (
               <span key={item.id} className={styles.chipGroup}>
                 {index > 0 && <span className={styles.chipPlus}>+</span>}
-                <span className={styles.chip}>{item.exercise.name}</span>
+                <span className={styles.chip}>{item.name}</span>
               </span>
             ))}
           </div>
         </header>
       ) : (
         <header className={styles.header}>
-          <h2 className={styles.cardTitle}>{block.items[0].exercise.name}</h2>
+          <h2 className={styles.cardTitle}>{block.items[0].name}</h2>
           {/* The Figma header keeps an empty right slot; the exercise ordinal
               from the design placeholder ("Esercizio N") lives there. */}
           <span className={styles.ordinal}>Esercizio {numbers.get(block.items[0].id) ?? 0}</span>
@@ -189,7 +191,7 @@ function SetRow({
               key={item.id}
               item={item}
               round={round}
-              field="weight"
+              field="load"
               drafts={drafts}
               onValueChange={onValueChange}
               onValueCommit={onValueCommit}
@@ -224,7 +226,7 @@ function SetRow({
 interface SetInputProps {
   item: ExerciseWithDetail;
   round: number;
-  field: 'reps' | 'weight';
+  field: 'reps' | 'load';
   drafts: DraftMap;
   onValueChange: WorkoutBlockProps['onValueChange'];
   onValueCommit: WorkoutBlockProps['onValueCommit'];
@@ -239,11 +241,12 @@ function SetInput({
   onValueCommit,
 }: SetInputProps) {
   const draft = drafts[draftKey(item.id, round)];
+  // `target.load` is free text ("120 kg", "RPE 8"); the input only takes numbers.
   const target =
-    field === 'reps' ? parseReps(item.target.reps) : item.target.weight;
+    field === 'reps' ? parseReps(item.target.reps) : parseLoad(item.target.load);
   const placeholder = target != null ? formatNumber(target) : '—';
   const unit = field === 'reps' ? 'ripetizioni' : 'peso in kg';
-  const value = (field === 'reps' ? draft?.reps : draft?.weight) ?? '';
+  const value = (field === 'reps' ? draft?.reps : draft?.load) ?? '';
 
   return (
     <input
@@ -253,7 +256,7 @@ function SetInput({
       autoComplete="off"
       value={value}
       placeholder={placeholder}
-      aria-label={`${item.exercise.name} — serie ${round}, ${unit}`}
+      aria-label={`${item.name} — serie ${round}, ${unit}`}
       onChange={(event) => onValueChange(item.id, round, field, event.target.value)}
       onBlur={() => onValueCommit(item.id, round)}
     />

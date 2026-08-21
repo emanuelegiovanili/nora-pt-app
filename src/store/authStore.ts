@@ -10,7 +10,7 @@ import {
   DEMO_SESSION_KEY,
 } from '../lib/supabase';
 import { DEMO_CREDENTIALS } from '../lib/demo';
-import type { Profile, UserRole } from '../types/database';
+import type { User as Profile, UserRole } from '../types/database';
 
 interface AuthState {
   user: User | null;
@@ -34,7 +34,7 @@ interface AuthState {
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
-    .from('profiles')
+    .from('users')
     .select('*')
     .eq('id', userId)
     .maybeSingle();
@@ -50,6 +50,7 @@ async function fetchProfile(userId: string): Promise<Profile | null> {
 let bootstrapPromise: Promise<void> | null = null;
 let subscribed = false;
 
+/** `public.users` mirrors `auth.users` by id; there is no FK between them. */
 /** A minimal stand-in for a Supabase session, used only in demo mode. */
 function demoSession(profile: Profile): SupabaseSession {
   return {

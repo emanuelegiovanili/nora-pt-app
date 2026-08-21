@@ -21,11 +21,13 @@ Senza variabili d'ambiente l'app parte in **modalità demo** con dati di esempio
 | Admin   | `admin@nora.it`   | `nora1234` |
 | Cliente | `cliente@nora.it` | `nora1234` |
 
-Per collegare Supabase:
+Per collegare Supabase (progetto `Noranutrizione`, già popolato — vedi *Database*):
 
 ```bash
 cp .env.example .env   # poi compila VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
 ```
+
+Lo schema esiste già lato Supabase: non c'è nessuna migration da applicare.
 
 ## Script
 
@@ -56,7 +58,6 @@ src/
 ├── hooks/          useAsync.ts
 ├── types/          database.ts
 └── styles/         tokens.css (design tokens), global.css
-supabase/migrations/001_initial.sql
 ```
 
 ---
@@ -120,8 +121,9 @@ password a ogni avvio.
 
 Segnalate nel codice con un commento `// NOTE:`:
 
-- **Modal di feedback** a fine sessione: i frame Figma non la contengono, ma l'enum
-  `sessions.feedback` e le chip nella dashboard admin la richiedono.
+- **Modal di feedback** a fine sessione: i frame Figma non la contengono, ma le tabelle
+  `session_feedbacks` / `feedback_tags` e le chip nella dashboard admin la richiedono.
+  Raccoglie energia, recupero e i cinque tag già presenti nel database.
 - **Grafico "Andamento sessioni"** nella dashboard.
 - **Pagine Clienti e Programmazioni**: non disegnate, costruite coerentemente con le
   card della dashboard.
@@ -131,24 +133,52 @@ Segnalate nel codice con un commento `// NOTE:`:
 
 ## Database
 
-`supabase/migrations/001_initial.sql` crea tabelle, indici, RLS e trigger:
+Lo schema **non è creato dall'app**: esiste già nel progetto Supabase `Noranutrizione`
+ed è popolato con dati reali. L'app è stata adattata ad esso, non viceversa. Non ci
+sono migration in questo repository: qualsiasi modifica allo schema va fatta a monte.
 
-- `profiles` (ruolo `admin` / `client`), `exercises`, `programs`, `program_days`,
-  `program_exercises`, `progressions`, `assignments`, `sessions`, `set_logs`.
-- **RLS**: il cliente vede solo i propri dati; l'admin solo i propri clienti e le proprie
-  programmazioni. Gli helper `current_role_is_admin()` e `is_my_client()` sono
-  `SECURITY DEFINER` per evitare la ricorsione infinita delle policy su `profiles`.
-- **Trigger** `assignments_refresh_count` → mantiene `programs.assigned_clients_count`
-  pari al numero di clienti distinti con un'assegnazione `active`.
-- **Trigger** `on_auth_user_created` → crea il profilo alla registrazione.
-- **Trigger** `sessions_stamp_timestamps` → compila `started_at`, `completed_at` e
-  `duration_seconds`.
+Il modello è su tre livelli:
 
-Applicazione:
-
-```bash
-supabase db push          # oppure incolla il file nel SQL editor di Supabase
 ```
+TEMPLATE    programs → program_days → exercise_templates → week_progressions
+                                    ↘ superset_groups
+ISTANZA     program_instances → instance_days → exercise_instances
+            (una istanza = un programma assegnato a un cliente; ogni colonna
+             *_override permette di personalizzarlo per quel cliente)
+ESECUZIONE  sessions → session_exercises
+                     ↘ session_feedbacks → session_feedback_tags
+```
+
+Più `users` (che rispecchia `auth.users` per id), `client_diets` e
+`client_notifications`.
+
+Punti da conoscere prima di toccare il layer dati:
+
+- **`effective_exercises`** è una vista che fa `COALESCE(override, template)`. Le
+  schermate cliente leggono da lì; l'editor admin scrive sulle tabelle template.
+- **Non esiste un catalogo esercizi.** `exercise_templates.name` è testo libero, quindi
+  l'editor fa inserire il nome invece di sceglierlo da una lista.
+- **`session_exercises` ha una riga per esercizio, non per serie.** Le ripetizioni delle
+  singole serie sono codificate in `reps_actual` come lista separata da virgole
+  (`'8,8,7'`) e il carico è un unico valore per esercizio. La codifica è isolata in
+  `parseSetReps` / `formatSetReps` (`src/components/session/sets.ts`).
+- **Il carico è testo** (`'120 kg'`) e la progressione è una percentuale
+  (`week_progressions.load_increase_pct`), non un valore assoluto.
+- **Le sessioni non hanno stato "pending"**: un giorno senza riga in `sessions` è il
+  giorno non ancora iniziato.
+
+### Sicurezza: da sistemare a monte
+
+Il linter di Supabase segnala 16 errori `rls_references_user_metadata`. Le policy admin
+usano `auth.jwt() -> 'user_metadata' ->> 'role' = 'admin'`, ma `user_metadata` è
+scrivibile dal client: un cliente può chiamare `updateUser({ data: { role: 'admin' } })`
+e ottenere i permessi di admin. La correzione è usare `app_metadata` (scrivibile solo
+lato server) oppure un `SECURITY DEFINER` che legga `public.users.role`.
+
+Inoltre `public.create_user_profile(...)` è `SECURITY DEFINER` ed eseguibile dal ruolo
+`anon`, quindi consente di creare profili arbitrari — incluso uno con ruolo admin.
+
+Nessuna delle due cose è stata modificata da questo repository.
 
 ---
 

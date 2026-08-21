@@ -21,6 +21,8 @@ export interface ExerciseCardProps {
   variant: 'standalone' | 'nested';
   dragId: string;
   onRename: (name: string) => void;
+  /** Base `load_target`; the week pills only carry the percentage on top of it. */
+  onLoadTargetChange: (load: string) => void;
   onRemove: () => void;
   onWeekChange: (week: number, field: WeekField, value: string) => void;
   note?: NoteSlot;
@@ -61,6 +63,7 @@ export function ExerciseCard({
   variant,
   dragId,
   onRename,
+  onLoadTargetChange,
   onRemove,
   onWeekChange,
   note,
@@ -102,6 +105,13 @@ export function ExerciseCard({
             onChange={(event) => onRename(event.target.value)}
           />
         </div>
+        <input
+          className={styles.load}
+          value={exercise.loadTarget}
+          placeholder="Carico"
+          aria-label={`Carico di partenza, ${name}`}
+          onChange={(event) => onLoadTargetChange(event.target.value)}
+        />
         <button
           type="button"
           className={styles.remove}

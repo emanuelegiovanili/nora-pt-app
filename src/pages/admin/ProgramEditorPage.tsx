@@ -17,6 +17,7 @@ import { DayTabs } from '../../components/program/DayTabs';
 import { ExerciseCard } from '../../components/program/ExerciseCard';
 import { SupersetGroup } from '../../components/program/SupersetGroup';
 import {
+  DEFAULT_SUPERSET_LABEL,
   DEFAULT_WEEKS,
   MAX_WEEKS,
   MIN_WEEKS,
@@ -28,115 +29,14 @@ import {
   toDraftPayload,
 } from '../../components/program/programDraft';
 import { Button } from '../../components/ui/Button';
-import { Modal } from '../../components/ui/Sheet';
 import { TextField } from '../../components/ui/TextField';
 import { useAsync } from '../../hooks/useAsync';
 import { getProgramDetail, saveProgramDraft } from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
-import type { Exercise } from '../../types/database';
 import styles from './ProgramEditorPage.module.css';
 
-type PickerMode = { kind: 'exercise' } | { kind: 'superset' } | { kind: 'member'; group: string };
-
-/** Search-and-multi-select over the trainer's exercise catalogue. */
-function ExercisePicker({
-  catalogue,
-  mode,
-  onClose,
-  onConfirm,
-}: {
-  catalogue: Exercise[];
-  mode: PickerMode;
-  onClose: () => void;
-  onConfirm: (selected: Exercise[]) => void;
-}) {
-  const [query, setQuery] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
-
-  const results = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return catalogue;
-    return catalogue.filter(
-      (exercise) =>
-        exercise.name.toLowerCase().includes(needle) ||
-        (exercise.muscle_group ?? '').toLowerCase().includes(needle),
-    );
-  }, [catalogue, query]);
-
-  const title =
-    mode.kind === 'superset'
-      ? 'Nuovo superset'
-      : mode.kind === 'member'
-        ? 'Aggiungi al superset'
-        : 'Aggiungi esercizio';
-
-  // A superset is only meaningful with at least two exercises.
-  const minimum = mode.kind === 'superset' ? 2 : 1;
-
-  const toggle = (id: string) =>
-    setPicked((current) =>
-      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
-    );
-
-  const confirm = () => {
-    const selected = picked
-      .map((id) => catalogue.find((exercise) => exercise.id === id))
-      .filter((exercise): exercise is Exercise => Boolean(exercise));
-    if (selected.length < minimum) return;
-    onConfirm(selected);
-  };
-
-  return (
-    <Modal open title={title} onClose={onClose}>
-      <div className={styles.picker}>
-        <TextField
-          autoFocus
-          placeholder="Cerca esercizio"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          aria-label="Cerca esercizio"
-        />
-
-        <ul className={styles.pickerList}>
-          {results.map((exercise) => {
-            const selected = picked.includes(exercise.id);
-            return (
-              <li key={exercise.id}>
-                <button
-                  type="button"
-                  className={[styles.pickerItem, selected ? styles.pickerItemOn : '']
-                    .filter(Boolean)
-                    .join(' ')}
-                  onClick={() => toggle(exercise.id)}
-                  aria-pressed={selected}
-                >
-                  <span className={styles.pickerName}>{exercise.name}</span>
-                  {exercise.muscle_group && (
-                    <span className={styles.pickerGroup}>{exercise.muscle_group}</span>
-                  )}
-                  {selected && <Check size={16} className={styles.pickerCheck} />}
-                </button>
-              </li>
-            );
-          })}
-          {results.length === 0 && <li className={styles.pickerEmpty}>Nessun esercizio trovato.</li>}
-        </ul>
-
-        <div className={styles.pickerActions}>
-          {mode.kind === 'superset' && (
-            <span className={styles.pickerHint}>Seleziona almeno due esercizi.</span>
-          )}
-          <Button variant="secondary" onClick={onClose}>
-            Annulla
-          </Button>
-          <Button onClick={confirm} disabled={picked.length < minimum}>
-            Aggiungi{picked.length > 0 ? ` (${picked.length})` : ''}
-          </Button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
+/** A superset only reads as one once it holds a pair. */
+const NEW_SUPERSET_MEMBERS = ['', ''];
 
 export default function ProgramEditorPage() {
   const { programId } = useParams<{ programId: string }>();
@@ -149,7 +49,6 @@ export default function ProgramEditorPage() {
   );
 
   const [state, dispatch] = useReducer(editorReducer, emptyDraft(), initEditorState);
-  const [picker, setPicker] = useState<PickerMode | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedRevision, setSavedRevision] = useState(0);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -162,7 +61,6 @@ export default function ProgramEditorPage() {
   }, [detail.data]);
 
   const { draft, selectedDayId, revision } = state;
-  const catalogue = detail.data?.catalogue ?? [];
   const selectedDay = draft.days.find((day) => day.id === selectedDayId) ?? draft.days[0];
   const blocks = useMemo(() => toBlocks(selectedDay?.exercises ?? []), [selectedDay]);
   const dirty = revision !== savedRevision;
@@ -185,20 +83,10 @@ export default function ProgramEditorPage() {
     [selectedDay],
   );
 
-  const handlePicked = (sources: Exercise[]) => {
-    if (!picker || !selectedDay) return;
-
-    if (picker.kind === 'superset') {
-      dispatch({ type: 'create-superset', dayId: selectedDay.id, sources });
-    } else {
-      dispatch({
-        type: 'add-exercises',
-        dayId: selectedDay.id,
-        sources,
-        group: picker.kind === 'member' ? picker.group : null,
-      });
-    }
-    setPicker(null);
+  // Exercise names are free text: a new row lands blank and is typed into.
+  const addExercise = (group: string | null) => {
+    if (!selectedDay) return;
+    dispatch({ type: 'add-exercises', dayId: selectedDay.id, names: [''], group });
   };
 
   const handleSave = async () => {
@@ -330,12 +218,12 @@ export default function ProgramEditorPage() {
                     block.kind === 'superset' ? (
                       <SupersetGroup
                         key={block.key}
-                        group={block.group}
+                        label={draft.supersetLabels[block.group] ?? DEFAULT_SUPERSET_LABEL}
                         dragId={block.dragId}
                         items={block.items}
                         weeks={draft.weeks}
                         note={draft.supersetNotes[block.group] ?? null}
-                        onAddMember={() => setPicker({ kind: 'member', group: block.group })}
+                        onAddMember={() => addExercise(block.group)}
                         onUngroup={() =>
                           dispatch({ type: 'ungroup', dayId: selectedDay.id, group: block.group })
                         }
@@ -348,6 +236,14 @@ export default function ProgramEditorPage() {
                             dayId: selectedDay.id,
                             exerciseId,
                             name,
+                          })
+                        }
+                        onLoadTargetChange={(exerciseId, load) =>
+                          dispatch({
+                            type: 'set-load-target',
+                            dayId: selectedDay.id,
+                            exerciseId,
+                            load,
                           })
                         }
                         onRemoveExercise={(exerciseId) =>
@@ -377,6 +273,14 @@ export default function ProgramEditorPage() {
                             dayId: selectedDay.id,
                             exerciseId: block.exercise.id,
                             name,
+                          })
+                        }
+                        onLoadTargetChange={(load) =>
+                          dispatch({
+                            type: 'set-load-target',
+                            dayId: selectedDay.id,
+                            exerciseId: block.exercise.id,
+                            load,
                           })
                         }
                         onRemove={() =>
@@ -420,25 +324,22 @@ export default function ProgramEditorPage() {
             )}
 
             <div className={styles.dayActions}>
-              <AddAction label="Aggiungi esercizio" onClick={() => setPicker({ kind: 'exercise' })} />
+              <AddAction label="Aggiungi esercizio" onClick={() => addExercise(null)} />
               <AddAction
                 label="Aggiungi Superset"
                 tone="superset"
-                onClick={() => setPicker({ kind: 'superset' })}
+                onClick={() =>
+                  dispatch({
+                    type: 'create-superset',
+                    dayId: selectedDay.id,
+                    names: NEW_SUPERSET_MEMBERS,
+                  })
+                }
               />
             </div>
           </section>
         )}
       </AdminContent>
-
-      {picker && (
-        <ExercisePicker
-          catalogue={catalogue}
-          mode={picker}
-          onClose={() => setPicker(null)}
-          onConfirm={handlePicked}
-        />
-      )}
     </>
   );
 }

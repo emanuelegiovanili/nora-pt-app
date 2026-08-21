@@ -31,32 +31,40 @@ export default function SessionePage() {
   );
   const overview = overviewState.data;
 
-  const totalWeeks = Math.max(1, overview?.program.weeks ?? 1);
-  const [weekOverride, setWeekOverride] = useState<number | null>(null);
-  const week = clamp(weekOverride ?? overview?.assignment.current_week ?? 1, 1, totalWeeks);
+  const totalWeeks = Math.max(1, overview?.instance.duration_weeks ?? 1);
 
-  const assignmentId = overview?.assignment.id ?? null;
+  // There is no `current_week` column: the week in progress is the latest one
+  // the client has already opened a session in.
+  const currentWeek = useMemo(() => {
+    const weeks = (overview?.sessions ?? []).map((s) => s.week_number);
+    return weeks.length > 0 ? Math.max(...weeks) : 1;
+  }, [overview]);
+
+  const [weekOverride, setWeekOverride] = useState<number | null>(null);
+  const week = clamp(weekOverride ?? currentWeek, 1, totalWeeks);
+
   const days = useMemo(() => overview?.days ?? [], [overview]);
   const daysKey = days.map((d) => d.id).join(',');
 
   const detailsState = useAsync<DetailMap>(async () => {
-    if (!assignmentId || days.length === 0) return {};
-    const details = await Promise.all(days.map((d) => getDayDetail(assignmentId, d.id, week)));
+    if (!clientId || days.length === 0) return {};
+    const details = await Promise.all(days.map((d) => getDayDetail(d.id, week, clientId)));
     return Object.fromEntries(days.map((d, i) => [d.id, details[i]]));
-  }, [assignmentId, daysKey, week]);
+  }, [clientId, daysKey, week]);
 
   const details = detailsState.data ?? {};
 
   const sessionByDay = useMemo(() => {
     const map = new Map<string, Session>();
     for (const session of overview?.sessions ?? []) {
-      if (session.week_number === week) map.set(session.program_day_id, session);
+      if (session.week_number === week) map.set(session.instance_day_id, session);
     }
     return map;
   }, [overview, week]);
 
+  /** Null when the day has no session row yet — nothing has been started. */
   const statusOf = useCallback(
-    (dayId: string): SessionStatus => sessionByDay.get(dayId)?.status ?? 'pending',
+    (dayId: string): SessionStatus | null => sessionByDay.get(dayId)?.status ?? null,
     [sessionByDay],
   );
 
@@ -77,7 +85,7 @@ export default function SessionePage() {
     setStarting(true);
     setStartError(null);
     try {
-      const session = await startSession(overview.assignment.id, nextDay.id, week, clientId);
+      const session = await startSession(nextDay.id, week, overview.instance.id);
       navigate(`/app/allenamento/${session.id}`);
     } catch (error) {
       console.error('[sessione] avvio non riuscito', error);

@@ -15,6 +15,8 @@ import styles from './AssignProgramPage.module.css';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+const DEFAULT_ASSIGN_WEEKS = 8;
+
 export default function AssignProgramPage() {
   const { programId: routeProgramId } = useParams<{ programId: string }>();
   const profile = useAuthStore((s) => s.profile);
@@ -22,13 +24,15 @@ export default function AssignProgramPage() {
 
   const [query, setQuery] = useState('');
   const [startDate, setStartDate] = useState(today);
+  // program_instances.duration_weeks — the template itself carries no length.
+  const [weeks] = useState(DEFAULT_ASSIGN_WEEKS);
   const [programId, setProgramId] = useState(routeProgramId ?? '');
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [done, setDone] = useState<Record<string, true>>({});
   const [error, setError] = useState<string | null>(null);
 
-  const programs = useAsync(() => listPrograms(profile?.id ?? ''), [profile?.id]);
-  const insights = useAsync(() => loadClientInsights(profile?.id ?? ''), [profile?.id]);
+  const programs = useAsync(() => listPrograms(), []);
+  const insights = useAsync(() => loadClientInsights(), []);
 
   const rows = useMemo(() => filterInsights(insights.data ?? [], query), [insights.data, query]);
 
@@ -41,7 +45,7 @@ export default function AssignProgramPage() {
     setPendingId(clientId);
     setError(null);
     try {
-      await assignProgram(selectedProgramId, clientId, profile.id, startDate);
+      await assignProgram(selectedProgramId, clientId, weeks, startDate);
       setDone((current) => ({ ...current, [clientId]: true }));
     } catch (cause) {
       setError(
@@ -97,7 +101,7 @@ export default function AssignProgramPage() {
           <div className={styles.summary}>
             <span className={styles.fieldLabel}>Durata</span>
             <span className={styles.summaryValue}>
-              {selectedProgram ? `${selectedProgram.weeks} settimane` : '—'}
+              {selectedProgram ? `${weeks} settimane` : '—'}
             </span>
           </div>
         </section>
@@ -126,7 +130,7 @@ export default function AssignProgramPage() {
               {rows.map((insight) => (
                 <ClientRow
                   key={insight.client.id}
-                  name={insight.client.full_name}
+                  name={insight.name}
                   tone={insight.tone}
                   meta={insight.meta}
                   warning={insight.warning}

@@ -5,16 +5,17 @@ import {
   completeSession,
   getClientOverview,
   getDayDetail,
-  upsertSetLog,
+  logSet,
   type ExerciseBlock,
+  type ExerciseWithDetail,
 } from '../../lib/api';
-import type { SessionFeedback } from '../../types/database';
+import { parseLoad } from '../../types/database';
 import { useAsync } from '../../hooks/useAsync';
 import { useAuthStore } from '../../store/authStore';
 import { MobileTopBar } from '../../components/layout/MobileTopBar';
 import { Button } from '../../components/ui/Button';
 import { BottomSheet } from '../../components/ui/Sheet';
-import { FeedbackModal } from '../../components/session/FeedbackModal';
+import { FeedbackModal, type FeedbackDraft } from '../../components/session/FeedbackModal';
 import { WorkoutBlock } from '../../components/session/WorkoutBlock';
 import {
   allSetsLogged,
@@ -35,10 +36,19 @@ interface OpenNotes {
   body: string;
 }
 
+/** The set pills are 1-based; `logSet` indexes `reps_actual` from zero. */
+const setIndexOf = (setNumber: number) => setNumber - 1;
+
+/** `load_actual` is TEXT, but the input only ever takes a number. */
+function loadOf(raw: string): string | null {
+  const value = toNumber(raw);
+  return value === null ? null : formatNumber(value);
+}
+
 /**
  * The active workout. It runs full-screen, outside `MobileLayout`, so it
  * renders the shared `MobileTopBar` itself. Everything the client types is
- * written straight through to `set_logs`.
+ * written straight through to `session_exercises`.
  */
 export default function WorkoutPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -54,11 +64,7 @@ export default function WorkoutPage() {
     const session = overview.sessions.find((s) => s.id === sessionId);
     if (!session) return null;
 
-    const detail = await getDayDetail(
-      overview.assignment.id,
-      session.program_day_id,
-      session.week_number,
-    );
+    const detail = await getDayDetail(session.instance_day_id, session.week_number, clientId);
     if (!detail) return null;
 
     return { session, detail };
@@ -72,6 +78,10 @@ export default function WorkoutPage() {
   const draftsRef = useRef<DraftMap>(drafts);
   draftsRef.current = drafts;
 
+  // `sessions` stores a duration but no start time, so the session is timed
+  // from the moment this screen opens.
+  const openedAt = useRef(Date.now());
+
   useEffect(() => {
     if (detail) setDrafts(seedDrafts(detail.blocks));
   }, [detail]);
@@ -84,6 +94,15 @@ export default function WorkoutPage() {
   const [completeError, setCompleteError] = useState<string | null>(null);
 
   const numbers = useMemo(() => numberBlocks(blocks), [blocks]);
+  // Every write needs the exercise's set count, so keep a handle by id.
+  const itemsById = useMemo(() => {
+    const map = new Map<string, ExerciseWithDetail>();
+    for (const block of blocks) {
+      for (const item of block.items) map.set(item.id, item);
+    }
+    return map;
+  }, [blocks]);
+
   const exerciseCount = blocks.reduce((total, block) => total + block.items.length, 0);
   const finished = session?.status === 'completed';
   const ready = !finished && blocks.length > 0 && allSetsLogged(blocks, drafts);
@@ -91,39 +110,43 @@ export default function WorkoutPage() {
   /* ---------------------------------------------------------- editing --- */
 
   const handleValueChange = useCallback(
-    (programExerciseId: string, setNumber: number, field: 'reps' | 'weight', value: string) => {
+    (exerciseInstanceId: string, setNumber: number, field: 'reps' | 'load', value: string) => {
       // Digits, one separator — anything else would never survive toNumber().
       if (!/^\d*[.,]?\d*$/.test(value)) return;
       setDrafts((previous) => {
-        const key = draftKey(programExerciseId, setNumber);
-        const draft = previous[key] ?? { reps: '', weight: '', completed: false };
+        const key = draftKey(exerciseInstanceId, setNumber);
+        const draft = previous[key] ?? { reps: '', load: '', completed: false };
         return { ...previous, [key]: { ...draft, [field]: value } };
       });
     },
     [],
   );
 
-  /** Persists on blur, so a corrected value is never lost on navigation. */
+  /**
+   * Persists a correction on blur. Only already-confirmed rows are written:
+   * a set exists in `reps_actual` exactly when it has reps, so writing an
+   * unconfirmed row would mark it as done.
+   */
   const handleValueCommit = useCallback(
-    (programExerciseId: string, setNumber: number) => {
+    (exerciseInstanceId: string, setNumber: number) => {
       if (!sessionId) return;
-      const draft = draftsRef.current[draftKey(programExerciseId, setNumber)];
-      if (!draft) return;
-      if (!draft.completed && !draft.reps && !draft.weight) return;
+      const item = itemsById.get(exerciseInstanceId);
+      const draft = draftsRef.current[draftKey(exerciseInstanceId, setNumber)];
+      if (!item || !draft?.completed) return;
 
-      upsertSetLog({
+      logSet({
         sessionId,
-        programExerciseId,
-        setNumber,
+        exerciseInstanceId,
+        setIndex: setIndexOf(setNumber),
         reps: toNumber(draft.reps),
-        weight: toNumber(draft.weight),
-        completed: draft.completed,
+        load: loadOf(draft.load),
+        totalSets: setCountOf(item),
       }).catch((error: unknown) => {
         console.error('[allenamento] salvataggio serie non riuscito', error);
         setWriteError('Alcune modifiche non sono state salvate. Controlla la connessione.');
       });
     },
-    [sessionId],
+    [itemsById, sessionId],
   );
 
   const handleConfirmRound = useCallback(
@@ -139,23 +162,24 @@ export default function WorkoutPage() {
           if (round > setCountOf(item)) continue;
 
           const key = draftKey(item.id, round);
-          const draft = next[key] ?? { reps: '', weight: '', completed: false };
+          const draft = next[key] ?? { reps: '', load: '', completed: false };
           // An untouched row confirms at the prescribed values.
           const reps = toNumber(draft.reps) ?? parseReps(item.target.reps);
-          const weight = toNumber(draft.weight) ?? item.target.weight;
+          const load = loadOf(draft.load) ?? item.loggedLoad ?? item.target.load;
+          const loadNumber = parseLoad(load);
 
-          await upsertSetLog({
+          await logSet({
             sessionId,
-            programExerciseId: item.id,
-            setNumber: round,
+            exerciseInstanceId: item.id,
+            setIndex: setIndexOf(round),
             reps,
-            weight,
-            completed: true,
+            load,
+            totalSets: setCountOf(item),
           });
 
           next[key] = {
             reps: reps != null ? formatNumber(reps) : '',
-            weight: weight != null ? formatNumber(weight) : '',
+            load: loadNumber != null ? formatNumber(loadNumber) : '',
             completed: true,
           };
         }
@@ -189,15 +213,17 @@ export default function WorkoutPage() {
           if (round > setCountOf(item)) continue;
 
           const key = draftKey(item.id, round);
-          const draft = next[key] ?? { reps: '', weight: '', completed: false };
+          const draft = next[key] ?? { reps: '', load: '', completed: false };
 
-          await upsertSetLog({
+          // Clearing the reps is what un-logs the set: the encoded list keeps
+          // an empty slot for it and `completed` flips back to false.
+          await logSet({
             sessionId,
-            programExerciseId: item.id,
-            setNumber: round,
-            reps: toNumber(draft.reps),
-            weight: toNumber(draft.weight),
-            completed: false,
+            exerciseInstanceId: item.id,
+            setIndex: setIndexOf(round),
+            reps: null,
+            load: loadOf(draft.load),
+            totalSets: setCountOf(item),
           });
 
           next[key] = { ...draft, completed: false };
@@ -214,16 +240,16 @@ export default function WorkoutPage() {
     [sessionId],
   );
 
-  const handleComplete = async (
-    feedback: SessionFeedback,
-    note: string | null,
-    perceivedEffort: number | null,
-  ) => {
+  const handleComplete = async (feedback: FeedbackDraft) => {
     if (!sessionId) return;
     setCompleting(true);
     setCompleteError(null);
     try {
-      await completeSession(sessionId, feedback, note, perceivedEffort);
+      const elapsed = Math.round((Date.now() - openedAt.current) / 60000);
+      await completeSession(sessionId, {
+        ...feedback,
+        durationMinutes: Math.max(1, elapsed),
+      });
       navigate('/app', { replace: true });
     } catch (error) {
       console.error('[allenamento] chiusura sessione non riuscita', error);
@@ -284,7 +310,7 @@ export default function WorkoutPage() {
             <ChevronLeft size={16} aria-hidden="true" />
           </button>
           <LabelPair label={`Settimana ${session.week_number}`} />
-          <LabelPair label={detail.day.label} />
+          <LabelPair label={detail.label} />
         </div>
         <span className={styles.crumbCount}>
           {exerciseCount} {exerciseCount === 1 ? 'Esercizio' : 'Esercizi'}
@@ -345,7 +371,7 @@ export default function WorkoutPage() {
         submitting={completing}
         error={completeError}
         onClose={() => (completing ? undefined : setFeedbackOpen(false))}
-        onConfirm={(feedback, note, effort) => void handleComplete(feedback, note, effort)}
+        onConfirm={(feedback) => void handleComplete(feedback)}
       />
     </Frame>
   );

@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { fullName } from '../../types/database';
 import { Avatar } from '../ui/Avatar';
 import { useAuthStore } from '../../store/authStore';
 import styles from './MobileTopBar.module.css';
@@ -10,6 +11,7 @@ import styles from './MobileTopBar.module.css';
  */
 export function MobileTopBar() {
   const profile = useAuthStore((s) => s.profile);
+  const profileName = profile ? fullName(profile) : '';
   const signOut = useAuthStore((s) => s.signOut);
   const navigate = useNavigate();
 
@@ -25,7 +27,7 @@ export function MobileTopBar() {
         <span className={styles.brandTagline}>Coaching &amp; Nutrition</span>
       </div>
       <div className={styles.account}>
-        <Avatar name={profile?.full_name || 'Cliente'} />
+        <Avatar name={profileName || 'Cliente'} />
         <button type="button" className={styles.signOut} onClick={handleSignOut}>
           Esci
         </button>

@@ -9,15 +9,13 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { TextField } from '../../components/ui/TextField';
 import { useAsync } from '../../hooks/useAsync';
-import { useAuthStore } from '../../store/authStore';
 import styles from './ClientsPage.module.css';
 
 export default function ClientsPage() {
-  const profile = useAuthStore((s) => s.profile);
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
 
-  const insights = useAsync(() => loadClientInsights(profile?.id ?? ''), [profile?.id]);
+  const insights = useAsync(() => loadClientInsights(), []);
   const rows = useMemo(() => filterInsights(insights.data ?? [], query), [insights.data, query]);
 
   return (
@@ -54,7 +52,7 @@ export default function ClientsPage() {
               {rows.map((insight) => (
                 <ClientRow
                   key={insight.client.id}
-                  name={insight.client.full_name}
+                  name={insight.name}
                   tone={insight.tone}
                   meta={insight.meta}
                   warning={insight.warning}

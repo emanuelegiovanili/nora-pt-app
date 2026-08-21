@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { fullName } from '../../types/database';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { CalendarDays, LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
@@ -48,6 +49,7 @@ export function AdminContent({ children }: { children: ReactNode }) {
 
 export function AdminLayout() {
   const profile = useAuthStore((s) => s.profile);
+  const profileName = profile ? fullName(profile) : '';
   const signOut = useAuthStore((s) => s.signOut);
   const navigate = useNavigate();
 
@@ -84,9 +86,9 @@ export function AdminLayout() {
         </div>
 
         <div className={styles.user}>
-          <Avatar name={profile?.full_name || 'Nora'} />
+          <Avatar name={profileName || 'Nora'} />
           <div className={styles.userText}>
-            <span className={styles.userName}>{profile?.full_name || 'Admin'}</span>
+            <span className={styles.userName}>{profileName || 'Admin'}</span>
             <span className={styles.userRole}>Admin</span>
           </div>
           <button

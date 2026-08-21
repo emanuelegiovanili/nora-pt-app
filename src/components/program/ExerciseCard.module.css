@@ -92,6 +92,31 @@
   border-color: var(--color-cloud);
 }
 
+/* Free-text base load, e.g. "120 kg" — edited once, not per week. */
+.load {
+  width: 72px;
+  flex-shrink: 0;
+  height: 20px;
+  padding: 0 var(--space-6);
+  background: var(--color-white);
+  border: var(--stroke-1) solid var(--color-westar);
+  border-radius: var(--radius-6);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-flat);
+  color: var(--color-dark-grey);
+  text-align: center;
+  transition: border-color var(--transition-fast);
+}
+
+.load::placeholder {
+  color: var(--color-grey);
+}
+
+.load:hover,
+.load:focus {
+  border-color: var(--color-cloud);
+}
+
 .remove {
   display: inline-flex;
   align-items: center;

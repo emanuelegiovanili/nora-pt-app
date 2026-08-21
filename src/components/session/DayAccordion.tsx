@@ -7,7 +7,8 @@ import styles from './DayAccordion.module.css';
 
 export interface DayAccordionProps {
   label: string;
-  status: SessionStatus;
+  /** Null when no session row exists yet — the day has not been started. */
+  status: SessionStatus | null;
   expanded: boolean;
   onToggle: () => void;
   /** Null while the week's detail is still loading. */
@@ -18,8 +19,7 @@ export interface DayAccordionProps {
 const STATUS_CLASS: Record<SessionStatus, string> = {
   completed: styles.headerCompleted,
   in_progress: styles.headerOutlined,
-  pending: styles.headerOutlined,
-  skipped: styles.headerOutlined,
+  partial: styles.headerOutlined,
 };
 
 /**
@@ -46,7 +46,7 @@ export function DayAccordion({
         id={headerId}
         className={[
           styles.header,
-          STATUS_CLASS[status],
+          status ? STATUS_CLASS[status] : styles.headerOutlined,
           expanded ? styles.headerExpanded : '',
         ]
           .filter(Boolean)
@@ -64,7 +64,7 @@ export function DayAccordion({
             </span>
           )}
           {status === 'in_progress' && <span className={styles.statusProgress}>In corso</span>}
-          {status === 'skipped' && <span className={styles.statusProgress}>Saltato</span>}
+          {status === 'partial' && <span className={styles.statusProgress}>Parziale</span>}
         </span>
         <ChevronDown
           size={16}
@@ -94,7 +94,7 @@ function BlockList({ blocks }: { blocks: ExerciseBlock[] }) {
       {blocks.map((block) =>
         block.isSuperset ? (
           <div key={block.key} className={styles.superset}>
-            <span className={styles.supersetLabel}>Superset</span>
+            <span className={styles.supersetLabel}>{block.label ?? 'Superset'}</span>
             {block.items.map((item) => (
               <ExerciseSummary key={item.id} item={item} index={numbers.get(item.id) ?? 0} />
             ))}
@@ -115,13 +115,13 @@ function ExerciseSummary({ item, index }: { item: ExerciseWithDetail; index: num
   const total = setCountOf(item);
   const done = Array.from({ length: total }, (_, i) => isSetDone(item, i + 1));
   const doneCount = done.filter(Boolean).length;
-  const { reps, weight } = summaryOf(item);
+  const { reps, load } = summaryOf(item);
 
   return (
     <div className={styles.exercise}>
       <div className={styles.exerciseHead}>
         <span className={styles.caption}>Esercizio {index}</span>
-        <span className={styles.exerciseName}>{item.exercise.name}</span>
+        <span className={styles.exerciseName}>{item.name}</span>
       </div>
 
       <div className={styles.exerciseRow}>
@@ -144,7 +144,7 @@ function ExerciseSummary({ item, index }: { item: ExerciseWithDetail; index: num
             <span className={styles.valueUnit}>Ripetizioni</span>
           </span>
           <span className={styles.value}>
-            <span className={styles.valueNumber}>{formatNumber(weight)}</span>
+            <span className={styles.valueNumber}>{formatNumber(load)}</span>
             <span className={styles.valueUnit}>Kg</span>
           </span>
         </div>

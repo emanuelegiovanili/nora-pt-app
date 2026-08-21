@@ -70,7 +70,7 @@ function WeekPill({ week, exerciseName, sets, reps, loadPercent, onChange }: Wee
 
 /**
  * Horizontal scroller holding one progression pill per program week.
- * Editing a pill materialises that week's `progressions` row.
+ * Editing a pill materialises that week's `week_progressions` row.
  */
 export function WeekStrip({ exercise, weeks, onChange }: WeekStripProps) {
   return (

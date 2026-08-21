@@ -3,29 +3,32 @@ import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { AdminContent, AdminHeader } from '../../components/layout/AdminLayout';
 import { ProgramList, ProgramRow } from '../../components/admin/ProgramRow';
-import { Badge } from '../../components/ui/Badge';
+import { Badge, type BadgeProps } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { TextField } from '../../components/ui/TextField';
 import { useAsync } from '../../hooks/useAsync';
 import { listPrograms } from '../../lib/api';
-import { useAuthStore } from '../../store/authStore';
+import type { ProgramStatus } from '../../types/database';
 import styles from './ProgramsPage.module.css';
 
-/** "4 settimane · 3 clienti" — the row's secondary line. */
-function metaFor(weeks: number, assigned: number): string {
-  const weekLabel = `${weeks} ${weeks === 1 ? 'settimana' : 'settimane'}`;
-  const clientLabel =
-    assigned === 0 ? 'nessun cliente' : `${assigned} ${assigned === 1 ? 'cliente' : 'clienti'}`;
-  return `${weekLabel} · ${clientLabel}`;
+const STATUS_BADGE: Record<ProgramStatus, { label: string; tone: BadgeProps['tone'] }> = {
+  draft: { label: 'Bozza', tone: 'warning' },
+  published: { label: 'Pubblicata', tone: 'success' },
+  archived: { label: 'Archiviata', tone: 'neutral' },
+};
+
+/** "3 clienti" — the row's secondary line. */
+function metaFor(assigned: number): string {
+  if (assigned === 0) return 'Nessun cliente assegnato';
+  return `${assigned} ${assigned === 1 ? 'cliente' : 'clienti'}`;
 }
 
 export default function ProgramsPage() {
-  const profile = useAuthStore((s) => s.profile);
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
 
-  const programs = useAsync(() => listPrograms(profile?.id ?? ''), [profile?.id]);
+  const programs = useAsync(() => listPrograms(), []);
 
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -73,13 +76,11 @@ export default function ProgramsPage() {
                 <ProgramRow
                   key={program.id}
                   name={program.name}
-                  meta={metaFor(program.weeks, program.assigned_clients_count)}
+                  meta={metaFor(program.assigned_clients_count)}
                   badge={
-                    program.is_template ? (
-                      <Badge tone="neutral">Template</Badge>
-                    ) : (
-                      <Badge tone="neutral">Personalizzata</Badge>
-                    )
+                    <Badge tone={STATUS_BADGE[program.status].tone}>
+                      {STATUS_BADGE[program.status].label}
+                    </Badge>
                   }
                   onEdit={() => navigate(`/admin/programmazioni/${program.id}`)}
                   onDuplicate={() => navigate(`/admin/programmazioni/${program.id}/assegna`)}

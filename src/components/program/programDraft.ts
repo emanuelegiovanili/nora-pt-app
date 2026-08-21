@@ -4,31 +4,37 @@
  * The draft mirrors the database shape closely enough that persisting it is a
  * mechanical mapping (see `toDraftPayload`), while staying convenient for the
  * UI: exercises live in a flat, visually-ordered list per day and a superset is
- * nothing more than a shared `supersetGroup` key on contiguous exercises.
+ * nothing more than a shared `supersetGroup` key on contiguous exercises — that
+ * key being the `superset_groups.id` the row is saved under.
+ *
+ * There is no exercise catalogue: `exercise_templates.name` is free text, so
+ * the editor adds blank exercises the trainer then types into.
  */
 import type { ProgramDetail } from '../../lib/api';
-import type { Exercise } from '../../types/database';
+import type { ExerciseTemplate, SupersetGroup, WeekProgression } from '../../types/database';
 
 /* -------------------------------------------------------------- draft types --- */
 
-/** One `progressions` row: a per-week override of the exercise defaults. */
+/** One `week_progressions` row: a per-week override of the exercise defaults. */
 export interface DraftWeek {
   sets: number | null;
   reps: string | null;
+  /** `load_increase_pct` — the week's delta over `loadTarget`. */
   loadPercent: number | null;
 }
 
 export type WeekField = 'sets' | 'reps' | 'loadPercent';
 
 export interface DraftExercise {
-  /** `program_exercises.id`, or a client-side id for rows not yet persisted. */
+  /** `exercise_templates.id`, or a client-side id for rows not yet persisted. */
   id: string;
-  exerciseId: string;
   name: string;
-  /** Exercises sharing this key form one superset; `null` means standalone. */
+  /** Exercises sharing this `superset_groups.id` form one superset. */
   supersetGroup: string | null;
   sets: number;
   reps: string;
+  /** `load_target` — free text such as "120 kg"; empty saves as null. */
+  loadTarget: string;
   loadPercent: number;
   notes: string | null;
   /** Per-week overrides keyed by 1-based week number. */
@@ -48,8 +54,10 @@ export interface ProgramDraft {
   name: string;
   weeks: number;
   days: DraftDay[];
-  /** Notes shared by every exercise of a superset, keyed by superset key. */
+  /** Notes shared by every exercise of a superset, keyed by group id. */
   supersetNotes: Record<string, string>;
+  /** `superset_groups.label`, keyed by group id. */
+  supersetLabels: Record<string, string>;
 }
 
 export interface EditorState {
@@ -68,10 +76,15 @@ export const MIN_WEEKS = 1;
 export const MAX_WEEKS = 52;
 export const DEFAULT_WEEKS = 8;
 
+export const DEFAULT_SUPERSET_LABEL = 'Superset';
+
+const DEFAULT_SETS = 4;
+const DEFAULT_REPS = '8';
+
 /* ------------------------------------------------------------------ helpers --- */
 
-const uid = (prefix: string) =>
-  `${prefix}-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}`;
+/** Draft ids are the real primary keys, so they must be valid uuids. */
+const uid = () => crypto.randomUUID();
 
 /** "Giorno A", "Giorno B", … then "Giorno 27" once the alphabet runs out. */
 export function nextDayLabel(count: number): string {
@@ -248,29 +261,36 @@ export function emptyDraft(name = 'Nuova programmazione'): ProgramDraft {
     id: null,
     name,
     weeks: DEFAULT_WEEKS,
-    days: [{ id: uid('day'), label: nextDayLabel(0), exercises: [] }],
+    days: [{ id: uid(), label: nextDayLabel(0), exercises: [] }],
     supersetNotes: {},
+    supersetLabels: {},
   };
 }
 
 export function draftFromDetail(detail: ProgramDetail): ProgramDraft {
-  const catalogue = new Map(detail.catalogue.map((e) => [e.id, e]));
-
   const weeksByExercise = new Map<string, Record<number, DraftWeek>>();
   for (const row of detail.progressions) {
-    const bucket = weeksByExercise.get(row.program_exercise_id) ?? {};
+    const bucket = weeksByExercise.get(row.exercise_template_id) ?? {};
     bucket[row.week_number] = {
-      sets: row.sets,
-      reps: row.reps,
-      loadPercent: row.load_percent,
+      sets: row.sets_override,
+      reps: row.reps_override,
+      loadPercent: row.load_increase_pct,
     };
-    weeksByExercise.set(row.program_exercise_id, bucket);
+    weeksByExercise.set(row.exercise_template_id, bucket);
   }
 
+  const supersetLabels: Record<string, string> = {};
+  for (const group of detail.groups) {
+    supersetLabels[group.id] = group.label;
+  }
+
+  // A superset has no note column of its own: the shared note lives on its
+  // member rows, so the first non-empty one wins.
   const supersetNotes: Record<string, string> = {};
   for (const row of detail.exercises) {
-    if (row.superset_group && row.notes && !supersetNotes[row.superset_group]) {
-      supersetNotes[row.superset_group] = row.notes;
+    const group = row.superset_group_id;
+    if (group && row.notes && !supersetNotes[group]) {
+      supersetNotes[group] = row.notes;
     }
   }
 
@@ -282,16 +302,16 @@ export function draftFromDetail(detail: ProgramDetail): ProgramDraft {
       exercises: normalizeOrder(
         detail.exercises
           .filter((e) => e.program_day_id === day.id)
-          .sort((a, b) => a.order_index - b.order_index || a.superset_order - b.superset_order)
+          .sort((a, b) => a.order_index - b.order_index)
           .map((e) => ({
             id: e.id,
-            exerciseId: e.exercise_id,
-            name: catalogue.get(e.exercise_id)?.name ?? 'Esercizio',
-            supersetGroup: e.superset_group,
-            sets: e.sets,
-            reps: e.reps,
-            loadPercent: e.load_percent,
-            notes: e.superset_group ? null : e.notes,
+            name: e.name,
+            supersetGroup: e.superset_group_id,
+            sets: e.sets ?? DEFAULT_SETS,
+            reps: e.reps ?? DEFAULT_REPS,
+            loadTarget: e.load_target ?? '',
+            loadPercent: 0,
+            notes: e.superset_group_id ? null : e.notes,
             weeks: weeksByExercise.get(e.id) ?? {},
           })),
       ),
@@ -300,20 +320,22 @@ export function draftFromDetail(detail: ProgramDetail): ProgramDraft {
   return {
     id: detail.program.id,
     name: detail.program.name,
-    weeks: detail.program.weeks || DEFAULT_WEEKS,
+    weeks: detail.weeks || DEFAULT_WEEKS,
     days: days.length ? days : emptyDraft().days,
     supersetNotes,
+    supersetLabels,
   };
 }
 
-function draftExerciseFrom(source: Exercise, supersetGroup: string | null): DraftExercise {
+/** Exercise names are free text, so a new row starts blank and gets typed into. */
+function draftExerciseFrom(name: string, supersetGroup: string | null): DraftExercise {
   return {
-    id: uid('pe'),
-    exerciseId: source.id,
-    name: source.name,
+    id: uid(),
+    name,
     supersetGroup,
-    sets: 4,
-    reps: '8',
+    sets: DEFAULT_SETS,
+    reps: DEFAULT_REPS,
+    loadTarget: '',
     loadPercent: 0,
     notes: null,
     weeks: {},
@@ -330,10 +352,11 @@ export type EditorAction =
   | { type: 'add-day' }
   | { type: 'remove-day'; dayId: string }
   | { type: 'move-day'; dayId: string; offset: number }
-  | { type: 'add-exercises'; dayId: string; sources: Exercise[]; group: string | null }
-  | { type: 'create-superset'; dayId: string; sources: Exercise[] }
+  | { type: 'add-exercises'; dayId: string; names: string[]; group: string | null }
+  | { type: 'create-superset'; dayId: string; names: string[] }
   | { type: 'remove-exercise'; dayId: string; exerciseId: string }
   | { type: 'rename-exercise'; dayId: string; exerciseId: string; name: string }
+  | { type: 'set-load-target'; dayId: string; exerciseId: string; load: string }
   | { type: 'set-exercise-note'; dayId: string; exerciseId: string; note: string }
   | { type: 'set-superset-note'; group: string; note: string }
   | { type: 'ungroup'; dayId: string; group: string }
@@ -381,7 +404,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 
     case 'add-day': {
       const day: DraftDay = {
-        id: uid('day'),
+        id: uid(),
         label: nextDayLabel(draft.days.length),
         exercises: [],
       };
@@ -407,8 +430,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
 
     case 'add-exercises': {
-      if (action.sources.length === 0) return state;
-      const added = action.sources.map((source) => draftExerciseFrom(source, action.group));
+      if (action.names.length === 0) return state;
+      const added = action.names.map((name) => draftExerciseFrom(name, action.group));
       return bump(
         state,
         mapDay(draft, action.dayId, (exercises) => [...exercises, ...added]),
@@ -416,13 +439,13 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
 
     case 'create-superset': {
-      if (action.sources.length === 0) return state;
-      const group = uid('ss');
-      const added = action.sources.map((source) => draftExerciseFrom(source, group));
-      return bump(
-        state,
-        mapDay(draft, action.dayId, (exercises) => [...exercises, ...added]),
-      );
+      if (action.names.length === 0) return state;
+      const group = uid();
+      const added = action.names.map((name) => draftExerciseFrom(name, group));
+      return bump(state, {
+        ...mapDay(draft, action.dayId, (exercises) => [...exercises, ...added]),
+        supersetLabels: { ...draft.supersetLabels, [group]: DEFAULT_SUPERSET_LABEL },
+      });
     }
 
     case 'remove-exercise':
@@ -439,6 +462,15 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         mapExercise(draft, action.dayId, action.exerciseId, (exercise) => ({
           ...exercise,
           name: action.name,
+        })),
+      );
+
+    case 'set-load-target':
+      return bump(
+        state,
+        mapExercise(draft, action.dayId, action.exerciseId, (exercise) => ({
+          ...exercise,
+          loadTarget: action.load,
         })),
       );
 
@@ -462,8 +494,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         exercises.map((e) => (e.supersetGroup === action.group ? { ...e, supersetGroup: null } : e)),
       );
       const supersetNotes = { ...next.supersetNotes };
+      const supersetLabels = { ...next.supersetLabels };
       delete supersetNotes[action.group];
-      return bump(state, { ...next, supersetNotes });
+      delete supersetLabels[action.group];
+      return bump(state, { ...next, supersetNotes, supersetLabels });
     }
 
     case 'move':
@@ -493,34 +527,21 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 /* ------------------------------------------------------------ serialisation --- */
 
 export interface DraftPayload {
-  program: { id: string | null; name: string; weeks: number };
+  /** `program_id` is filled in by the caller, which owns the insert. */
+  program: { id: string | null; name: string };
   days: { id: string; label: string; order_index: number }[];
-  exercises: {
-    id: string;
-    program_day_id: string;
-    exercise_id: string;
-    order_index: number;
-    superset_group: string | null;
-    superset_order: number;
-    sets: number;
-    reps: string;
-    load_percent: number;
-    notes: string | null;
-  }[];
-  progressions: {
-    program_exercise_id: string;
-    week_number: number;
-    sets: number | null;
-    reps: string | null;
-    load_percent: number | null;
-  }[];
+  groups: SupersetGroup[];
+  exercises: ExerciseTemplate[];
+  /** Ids are generated by the database on insert. */
+  progressions: Omit<WeekProgression, 'id'>[];
 }
 
 /** Flattens the draft back into the row shapes the database expects. */
 export function toDraftPayload(draft: ProgramDraft): DraftPayload {
   const payload: DraftPayload = {
-    program: { id: draft.id, name: draft.name.trim(), weeks: draft.weeks },
+    program: { id: draft.id, name: draft.name.trim() },
     days: [],
+    groups: [],
     exercises: [],
     progressions: [],
   };
@@ -528,34 +549,42 @@ export function toDraftPayload(draft: ProgramDraft): DraftPayload {
   draft.days.forEach((day, dayIndex) => {
     payload.days.push({ id: day.id, label: day.label, order_index: dayIndex });
 
-    const supersetCounters = new Map<string, number>();
+    const groups = new Set<string>();
 
     day.exercises.forEach((exercise, index) => {
       const group = exercise.supersetGroup;
-      const supersetOrder = group ? (supersetCounters.get(group) ?? 0) : 0;
-      if (group) supersetCounters.set(group, supersetOrder + 1);
+
+      // The first member of a group materialises its `superset_groups` row.
+      if (group && !groups.has(group)) {
+        payload.groups.push({
+          id: group,
+          program_day_id: day.id,
+          label: draft.supersetLabels[group] ?? DEFAULT_SUPERSET_LABEL,
+          order_index: groups.size,
+        });
+        groups.add(group);
+      }
 
       payload.exercises.push({
         id: exercise.id,
         program_day_id: day.id,
-        exercise_id: exercise.exerciseId,
-        order_index: index,
-        superset_group: group,
-        superset_order: supersetOrder,
+        superset_group_id: group,
+        name: exercise.name.trim(),
         sets: exercise.sets,
         reps: exercise.reps,
-        load_percent: exercise.loadPercent,
+        load_target: exercise.loadTarget.trim() || null,
         notes: group ? (draft.supersetNotes[group] ?? null) : exercise.notes,
+        order_index: index,
       });
 
       for (let week = 1; week <= draft.weeks; week += 1) {
         const values = weekValues(exercise, week);
         payload.progressions.push({
-          program_exercise_id: exercise.id,
+          exercise_template_id: exercise.id,
           week_number: week,
-          sets: values.sets,
-          reps: values.reps,
-          load_percent: values.loadPercent,
+          sets_override: values.sets,
+          reps_override: values.reps,
+          load_increase_pct: values.loadPercent ?? 0,
         });
       }
     });

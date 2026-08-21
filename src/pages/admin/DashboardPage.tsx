@@ -23,18 +23,15 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { useAsync } from '../../hooks/useAsync';
 import { getDashboardStats } from '../../lib/api';
-import { useAuthStore } from '../../store/authStore';
 import styles from './DashboardPage.module.css';
 
 const RECENT_LIMIT = 6;
 
 export default function DashboardPage() {
-  const profile = useAuthStore((s) => s.profile);
   const navigate = useNavigate();
-  const trainerId = profile?.id ?? '';
 
-  const stats = useAsync(() => getDashboardStats(trainerId), [trainerId]);
-  const insights = useAsync(() => loadClientInsights(trainerId), [trainerId]);
+  const stats = useAsync(() => getDashboardStats(), []);
+  const insights = useAsync(() => loadClientInsights(), []);
 
   // Memoised so the derived chart/trend don't recompute on every render.
   const rows = useMemo(() => insights.data ?? [], [insights.data]);
@@ -161,7 +158,7 @@ export default function DashboardPage() {
                 {rows.slice(0, RECENT_LIMIT).map((insight) => (
                   <ClientRow
                     key={insight.client.id}
-                    name={insight.client.full_name}
+                    name={insight.name}
                     tone={insight.tone}
                     meta={insight.meta}
                     warning={insight.warning}

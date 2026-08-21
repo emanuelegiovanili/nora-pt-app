@@ -6,23 +6,30 @@
  * there is no dedicated endpoint for it.
  */
 import { getClientOverview, listClients, type ClientOverview } from '../../lib/api';
-import type { Profile, SessionFeedback, Session } from '../../types/database';
+import type { EnergyLevel, Session, User } from '../../types/database';
+import { fullName } from '../../types/database';
 import type { Level } from './LevelMeter';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Sessions carry a coarse feedback enum; it drives both meter and chip. */
-const FEEDBACK: Record<SessionFeedback, { level: Level; label: string }> = {
-  positive: { level: 3, label: 'Sessione percepita positivamente' },
-  none: { level: 2, label: 'Nessun feedback per questa sessione' },
-  pain: { level: 1, label: 'Dolore/fastidio durante la sessione' },
+/**
+ * The client rates each session's energy; that is the closest thing the schema
+ * has to an overall impression, so it drives both the meter and the chip.
+ */
+const ENERGY: Record<EnergyLevel, { level: Level; label: string }> = {
+  high: { level: 3, label: 'Sessione percepita positivamente' },
+  medium: { level: 2, label: 'Sessione nella norma' },
+  low: { level: 1, label: 'Sessione percepita come faticosa' },
 };
+
+const NO_FEEDBACK = 'Nessun feedback per questa sessione';
 
 /** A programme ending within this many days raises the amber warning. */
 export const EXPIRY_WARNING_DAYS = 7;
 
 export interface ClientInsight {
-  client: Profile;
+  client: User;
+  name: string;
   overview: ClientOverview | null;
   /** Green for clients actively training, neutral for idle/new ones. */
   tone: 'success' | 'neutral';
@@ -58,39 +65,41 @@ export function relativeDay(value: string | null, now = new Date()): string | nu
 }
 
 /**
- * Whole days left before the assignment ends. Falls back to
- * `start_date + weeks × 7` when the row has no explicit end date.
+ * Whole days left before the instance ends. Falls back to
+ * `started_at + duration_weeks × 7` when the row has no explicit end date.
  */
 export function daysUntilEnd(overview: ClientOverview, now = new Date()): number | null {
-  const explicit = parseDate(overview.assignment.end_date);
-  const start = parseDate(overview.assignment.start_date);
+  const explicit = parseDate(overview.instance.ended_at);
+  const start = parseDate(overview.instance.started_at);
 
   const end =
-    explicit ?? (start ? new Date(start.getTime() + overview.program.weeks * 7 * DAY_MS) : null);
+    explicit ??
+    (start ? new Date(start.getTime() + overview.instance.duration_weeks * 7 * DAY_MS) : null);
   if (!end) return null;
 
   return Math.round((startOfDay(end) - startOfDay(now)) / DAY_MS);
 }
 
 function lastCompletedSession(sessions: Session[]): Session | null {
-  const completed = sessions.filter((s) => s.status === 'completed' && s.completed_at);
+  const completed = sessions.filter((s) => s.status === 'completed');
   if (completed.length === 0) return null;
 
   return completed.reduce((latest, session) =>
-    new Date(session.completed_at!).getTime() > new Date(latest.completed_at!).getTime()
-      ? session
-      : latest,
+    new Date(session.date).getTime() > new Date(latest.date).getTime() ? session : latest,
   );
 }
 
 export function buildInsight(
-  client: Profile,
+  client: User,
   overview: ClientOverview | null,
   now = new Date(),
 ): ClientInsight {
+  const name = fullName(client);
+
   if (!overview) {
     return {
       client,
+      name,
       overview: null,
       tone: 'neutral',
       meta: 'Nessuna programmazione attiva',
@@ -115,9 +124,10 @@ export function buildInsight(
   if (!session) {
     return {
       client,
+      name,
       overview,
       tone: 'neutral',
-      meta: `Scheda assegnata ${relativeDay(overview.assignment.start_date, now) ?? 'di recente'}`,
+      meta: `Scheda assegnata ${relativeDay(overview.instance.started_at, now) ?? 'di recente'}`,
       warning,
       level: null,
       feedbackLabel: null,
@@ -126,26 +136,28 @@ export function buildInsight(
     };
   }
 
-  const day = overview.days.find((d) => d.id === session.program_day_id);
-  const when = relativeDay(session.completed_at, now);
-  const feedback = FEEDBACK[session.feedback] ?? FEEDBACK.none;
+  const day = overview.days.find((d) => d.id === session.instance_day_id);
+  const when = relativeDay(session.date, now);
+  const feedback = overview.feedbacks.find((f) => f.session_id === session.id);
+  const rated = feedback ? ENERGY[feedback.energy_level] : null;
 
   return {
     client,
+    name,
     overview,
     tone: 'success',
     meta: [day?.label, when].filter(Boolean).join(' · '),
     warning,
-    level: feedback.level,
-    feedbackLabel: feedback.label,
+    level: rated?.level ?? null,
+    feedbackLabel: rated?.label ?? NO_FEEDBACK,
     isNew: false,
-    lastActivity: new Date(session.completed_at!).getTime(),
+    lastActivity: new Date(session.date).getTime(),
   };
 }
 
-/** Loads every client of a trainer plus the context each row needs. */
-export async function loadClientInsights(trainerId: string): Promise<ClientInsight[]> {
-  const clients = await listClients(trainerId);
+/** Loads every client plus the context each row needs. */
+export async function loadClientInsights(): Promise<ClientInsight[]> {
+  const clients = await listClients();
 
   // One overview per client: the API has no batched variant yet.
   const overviews = await Promise.all(
@@ -155,7 +167,7 @@ export async function loadClientInsights(trainerId: string): Promise<ClientInsig
   const now = new Date();
   return clients
     .map((client, index) => buildInsight(client, overviews[index], now))
-    .sort((a, b) => b.lastActivity - a.lastActivity || a.client.full_name.localeCompare(b.client.full_name));
+    .sort((a, b) => b.lastActivity - a.lastActivity || a.name.localeCompare(b.name));
 }
 
 export function expiringSoon(insights: ClientInsight[]): number {
@@ -167,9 +179,9 @@ export function filterInsights(insights: ClientInsight[], query: string): Client
   if (!needle) return insights;
 
   return insights.filter(
-    ({ client }) =>
-      client.full_name.toLowerCase().includes(needle) ||
-      client.email.toLowerCase().includes(needle),
+    (insight) =>
+      insight.name.toLowerCase().includes(needle) ||
+      insight.client.email.toLowerCase().includes(needle),
   );
 }
 
@@ -182,7 +194,7 @@ export interface WeeklyPoint {
 }
 
 /**
- * Completed sessions per programme week, across every client of the trainer.
+ * Completed sessions per programme week, across every client.
  * Trailing empty weeks (not reached yet) are dropped so the curve ends on data.
  */
 export function weeklySessions(insights: ClientInsight[]): WeeklyPoint[] {
