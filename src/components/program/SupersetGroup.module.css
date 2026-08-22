@@ -1,0 +1,102 @@
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  width: 100%;
+  min-width: 0;
+  background: var(--color-titan-white);
+  border-left: var(--stroke-2) solid var(--color-chetwode-blue);
+  border-radius: var(--radius-8);
+  overflow: hidden;
+}
+
+.dragging {
+  opacity: 0.5;
+  position: relative;
+  z-index: var(--z-float);
+}
+
+/* --------------------------------------------------------------- header --- */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 20px;
+  padding: var(--space-8) var(--space-8) 0;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+}
+
+.grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--color-chetwode-blue);
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+.title {
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-flat);
+  color: var(--color-blue-violet);
+  white-space: nowrap;
+}
+
+.ungroup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: var(--radius-6);
+  color: var(--color-blue-violet);
+  transition: background-color var(--transition-fast);
+}
+
+.ungroup:hover {
+  background: var(--color-white);
+}
+
+/* ----------------------------------------------------------------- body --- */
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-10);
+  border-left: var(--stroke-2) solid var(--color-chetwode-blue);
+}
+
+.empty {
+  font-size: var(--font-size-12);
+  color: var(--color-blue-violet);
+  padding: var(--space-4) var(--space-2);
+}

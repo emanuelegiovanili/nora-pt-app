@@ -1,0 +1,41 @@
+.meter {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  height: 24px;
+  padding: 1px var(--space-2);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.bar {
+  display: block;
+  width: var(--space-4);
+  border-radius: var(--radius-8);
+  background: var(--color-cloud);
+}
+
+.bar1 {
+  height: 10px;
+}
+
+.bar2 {
+  height: 14px;
+}
+
+.bar3 {
+  height: 18px;
+}
+
+/* Lit tones — the whole meter takes the colour of its level. */
+.lit1 {
+  background: var(--color-red);
+}
+
+.lit2 {
+  background: var(--color-rusty-nail);
+}
+
+.lit3 {
+  background: var(--color-dell);
+}

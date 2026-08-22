@@ -1,0 +1,152 @@
+/**
+ * Nora — Design tokens
+ * Generated from Figma "Nora Instagram post" → page "UI app".
+ * Figma variable names are kept in comments so tokens stay traceable to the design.
+ */
+
+:root {
+  /* ---------------------------------------------------------------- Colors */
+  /* Neutrals — warm (surfaces) */
+  --color-off-white: #faf8f3; /* off-white */
+  --color-white: #ffffff; /* color/white/solid */
+  --color-black: #000000; /* color/black/solid */
+  --color-pampas: #f5f4f0; /* color/grey/95  */
+  --color-westar: #e0ded8; /* color/yellow/86 */
+  --color-cloud: #d0cec8; /* color/grey/80  */
+  --color-friar-gray: #888780; /* color/grey/52  */
+  --color-chicago: #5f5e5a; /* color/grey/36  */
+
+  /* Neutrals — cool (chrome, text) */
+  --color-dark-grey: #212124; /* Dark grey */
+  --color-tuna: #3e3f47; /* color/grey/26  */
+  --color-boulder: #757575; /* color/grey/46  */
+  --color-grey: #a2a2a2; /* Grey */
+
+  /* Accent — violet */
+  --color-titan-white: #eeedfe; /* color/grey/96  */
+  --color-chetwode-blue: #7f77dd; /* color/blue/67  */
+  --color-blue-violet: #534ab7; /* color/blue/50  */
+
+  /* Status — from the admin Dashboard badges, KPI captions and Level meter */
+  --color-loafer: #eaf3de; /* success bg   */
+  --color-dell: #3b6d11; /* success fg   */
+  --color-sazerac: #fff3e0; /* warning bg   */
+  --color-rusty-nail: #854f0b; /* warning fg   */
+  --color-red: #a32d2d; /* danger fg    */
+
+  /* Alpha */
+  --color-white-10: rgba(255, 255, 255, 0.1); /* color/white/ 10% */
+  --color-white-8: rgba(255, 255, 255, 0.08); /* color/white/ 8%  */
+
+  /* ------------------------------------------------------------- Semantic */
+  --bg-app: var(--color-off-white);
+  --bg-surface: var(--color-white);
+  --bg-surface-muted: var(--color-pampas);
+  --bg-accent-subtle: var(--color-titan-white);
+  --bg-chrome: var(--color-dark-grey);
+
+  --text-primary: var(--color-dark-grey);
+  --text-secondary: var(--color-chicago);
+  --text-muted: var(--color-friar-gray);
+  --text-faint: var(--color-grey);
+  --text-on-chrome: var(--color-off-white);
+  --text-accent: var(--color-chetwode-blue);
+  --text-on-accent: var(--color-titan-white);
+
+  --border-default: var(--color-westar);
+  --border-subtle: var(--color-titan-white);
+  --border-strong: var(--color-cloud);
+  --border-accent: var(--color-chetwode-blue);
+
+  --status-success-fg: var(--color-dell);
+  --status-success-bg: var(--color-loafer);
+  --status-warning-fg: var(--color-rusty-nail);
+  --status-warning-bg: var(--color-sazerac);
+  --status-danger-fg: var(--color-red);
+  --status-neutral-fg: var(--color-grey);
+  --status-neutral-bg: var(--color-pampas);
+
+  /* Feedback states (session feedback chips) */
+  --feedback-positive-fg: var(--color-dell);
+  --feedback-positive-bg: var(--color-loafer);
+  --feedback-pain-fg: var(--color-red);
+  --feedback-pain-bg: #f8e7e7;
+  --feedback-none-fg: var(--color-chicago);
+  --feedback-none-bg: var(--color-off-white);
+
+  /* ---------------------------------------------------------- Typography */
+  --font-family-base: Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Helvetica, Arial, sans-serif; /* font family/Font 2 */
+  --font-family-brand: Mina, Georgia, 'Times New Roman', serif;
+
+  --font-size-10: 10px;
+  --font-size-11: 11px;
+  --font-size-12: 12px;
+  --font-size-13: 13px;
+  --font-size-14: 14px;
+  --font-size-15: 15px;
+  --font-size-16: 16px;
+  --font-size-20: 20px;
+  --font-size-24: 24px;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+
+  --letter-spacing-tight: -0.3px; /* letter spacing/-0_3 */
+  --letter-spacing-wide: 0.52px; /* letter spacing/0_52 */
+
+  --line-height-flat: 1; /* lineHeight 100 in Figma */
+  --line-height-body: 1.45;
+
+  /* ------------------------------------------------------------- Spacing */
+  --space-2: 2px; /* item spacing/xxxs */
+  --space-4: 4px; /* item spacing/xxs  */
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+
+  /* -------------------------------------------------------------- Border */
+  --stroke-1: 1px;
+  --stroke-2: 2px;
+
+  --radius-2: 2px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-16: 16px;
+  --radius-pill: 999px;
+
+  /* ------------------------------------------------------------- Effects */
+  --shadow-nav: 0 -1px 12px 0 rgba(0, 0, 0, 0.1);
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.06);
+  --shadow-float: 0 4px 16px 0 rgba(33, 33, 36, 0.24);
+  --shadow-modal: 0 12px 40px 0 rgba(0, 0, 0, 0.24);
+
+  --overlay: rgba(33, 33, 36, 0.45);
+
+  /* ------------------------------------------------------------- Layout */
+  --sidebar-width: 220px;
+  --mobile-frame-width: 390px;
+  --mobile-content-width: 350px;
+  --tabbar-height: 64px;
+  --topbar-height: 56px;
+
+  /* -------------------------------------------------------------- Motion */
+  --transition-fast: 120ms ease;
+  --transition-base: 200ms ease;
+
+  /* --------------------------------------------------------------- Layers */
+  --z-sticky: 10;
+  --z-tabbar: 20;
+  --z-float: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}

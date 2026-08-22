@@ -1,0 +1,41 @@
+.card {
+  background: var(--bg-surface);
+  border: var(--stroke-1) solid var(--border-default);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-16) var(--space-20);
+  border-bottom: var(--stroke-1) solid var(--border-default);
+}
+
+.title {
+  font-size: var(--font-size-15);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.body {
+  padding: var(--space-20);
+}
+
+.flush {
+  padding: 0;
+}
+
+/* Divided row list, as used by "Clienti recenti" and "Programmazioni". */
+.rows > * + * {
+  border-top: var(--stroke-1) solid var(--color-pampas);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-20);
+}

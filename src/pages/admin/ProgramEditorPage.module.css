@@ -1,0 +1,81 @@
+.muted {
+  color: var(--text-muted);
+  font-size: var(--font-size-13);
+}
+
+.error {
+  margin-bottom: var(--space-16);
+  padding: var(--space-12);
+  border: var(--stroke-1) solid var(--feedback-pain-fg);
+  border-radius: var(--radius-8);
+  background: var(--feedback-pain-bg);
+  color: var(--feedback-pain-fg);
+  font-size: var(--font-size-13);
+}
+
+.saveState {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-right: var(--space-8);
+  color: var(--text-muted);
+  font-size: var(--font-size-12);
+  white-space: nowrap;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------------- settings --- */
+
+.settings {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-16);
+  margin-bottom: var(--space-24);
+  padding: var(--space-20);
+  border: var(--stroke-1) solid var(--border-default);
+  border-radius: var(--radius-8);
+  background: var(--bg-surface);
+}
+
+@media (max-width: 860px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------------ day --- */
+
+.day {
+  margin-top: var(--space-20);
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.empty {
+  padding: var(--space-24);
+  border: var(--stroke-1) dashed var(--border-strong);
+  border-radius: var(--radius-8);
+  color: var(--text-muted);
+  font-size: var(--font-size-13);
+  text-align: center;
+}
+
+.dayActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+  margin-top: var(--space-16);
+}

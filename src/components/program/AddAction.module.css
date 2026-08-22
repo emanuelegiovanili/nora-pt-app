@@ -1,0 +1,79 @@
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 20px;
+  border-radius: var(--radius-6);
+  white-space: nowrap;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast);
+}
+
+.label {
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-flat);
+}
+
+/* -------------------------------------------------------------- neutral --- */
+.neutral .chip {
+  background: var(--color-pampas);
+  color: var(--color-grey);
+}
+
+.neutral .label {
+  color: var(--color-grey);
+}
+
+.neutral:hover .chip {
+  background: var(--color-westar);
+}
+
+.neutral:hover .label {
+  color: var(--color-friar-gray);
+}
+
+/* ------------------------------------------------------------- superset --- */
+.superset .chip {
+  background: var(--color-titan-white);
+  color: var(--color-chetwode-blue);
+}
+
+.superset .label {
+  color: var(--color-blue-violet);
+}
+
+.superset:hover .chip {
+  background: var(--color-chetwode-blue);
+  color: var(--color-titan-white);
+}
+
+/* ---------------------------------------------------------- icon-only "+" --- */
+.chipButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  background: var(--color-titan-white);
+  color: var(--color-chetwode-blue);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.chipButton:hover {
+  background: var(--color-chetwode-blue);
+  color: var(--color-titan-white);
+}

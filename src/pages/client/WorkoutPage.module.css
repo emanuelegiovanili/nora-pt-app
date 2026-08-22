@@ -1,0 +1,142 @@
+/* Full-screen workout: it owns the top bar and has no bottom tab bar. */
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--bg-app);
+}
+
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: var(--mobile-frame-width);
+  /* Room for the floating "Concludi sessione" button. */
+  padding: var(--space-12) var(--space-20) calc(var(--space-40) + 56px);
+  margin: 0 auto;
+}
+
+/* ------------------------------------------------------------ breadcrumb --- */
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  height: 32px;
+  margin-bottom: var(--space-12);
+}
+
+.crumbLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: calc(var(--space-4) * -1);
+  border-radius: var(--radius-6);
+  color: var(--text-secondary);
+  transition: background var(--transition-fast);
+}
+
+.back:hover {
+  background: var(--bg-accent-subtle);
+}
+
+.crumbCount {
+  color: var(--text-muted);
+  font-size: var(--font-size-12);
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------------------- body --- */
+
+.banner {
+  margin-bottom: var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  border: var(--stroke-1) solid var(--border-default);
+  border-radius: var(--radius-8);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--font-size-12);
+}
+
+.banner[role='alert'] {
+  border-color: var(--feedback-pain-fg);
+  background: var(--feedback-pain-bg);
+  color: var(--feedback-pain-fg);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.state {
+  padding: var(--space-32) var(--space-20);
+  color: var(--text-muted);
+  font-size: var(--font-size-13);
+  text-align: center;
+}
+
+.stateTitle {
+  margin-bottom: var(--space-8);
+  color: var(--text-primary);
+  font-size: var(--font-size-15);
+  font-weight: var(--font-weight-medium);
+}
+
+.noteText {
+  color: var(--text-secondary);
+  font-size: var(--font-size-13);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* Label + value pair inside the notes sheet header. */
+.pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.pairValue {
+  color: var(--text-muted);
+  font-size: var(--font-size-12);
+}
+
+/* -------------------------------------------------------------- floating --- */
+
+.fab {
+  position: fixed;
+  right: var(--space-20);
+  bottom: var(--space-20);
+  left: var(--space-20);
+  z-index: var(--z-float);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  width: auto;
+  max-width: calc(var(--mobile-frame-width) - var(--space-40));
+  height: 44px;
+  margin: 0 auto;
+  border-radius: var(--radius-8);
+  background: var(--color-dark-grey);
+  box-shadow: var(--shadow-float);
+  color: var(--text-on-chrome);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+  transition: transform var(--transition-fast);
+}
+
+.fab:active {
+  transform: scale(0.98);
+}

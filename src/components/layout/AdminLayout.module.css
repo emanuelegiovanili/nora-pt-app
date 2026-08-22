@@ -1,0 +1,215 @@
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  min-height: 100vh;
+  background: var(--bg-app);
+}
+
+/* ------------------------------------------------------------- sidebar --- */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-chrome);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-16) var(--space-16) var(--space-20);
+  border-bottom: var(--stroke-1) solid var(--color-white-10);
+}
+
+.brandName {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-20);
+  color: var(--color-off-white);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--line-height-flat);
+}
+
+.brandTagline {
+  font-size: var(--font-size-13);
+  color: var(--color-grey);
+}
+
+.navGroup {
+  flex: 1;
+  padding: var(--space-16) var(--space-8);
+  border-bottom: var(--stroke-1) solid var(--color-white-10);
+}
+
+.groupLabel {
+  display: block;
+  padding: 0 var(--space-12) var(--space-8);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-wide);
+  text-transform: uppercase;
+  color: var(--color-grey);
+  opacity: 0.6;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  height: 34px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-8);
+  font-size: var(--font-size-13);
+  color: var(--color-grey);
+  opacity: 0.6;
+  transition:
+    background-color var(--transition-fast),
+    opacity var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.navItem:hover {
+  opacity: 1;
+  background: var(--color-white-8);
+}
+
+.navItemActive {
+  background: var(--color-white-8);
+  color: var(--color-off-white);
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------- user block --- */
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-12) var(--space-12) var(--space-20);
+}
+
+.userText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.userName {
+  font-size: var(--font-size-14);
+  color: var(--color-off-white);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userRole {
+  font-size: var(--font-size-12);
+  color: var(--color-grey);
+}
+
+.signOut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-6);
+  color: var(--color-grey);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.signOut:hover {
+  background: var(--color-white-8);
+  color: var(--color-off-white);
+}
+
+/* -------------------------------------------------------------- content --- */
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  height: 61px;
+  flex-shrink: 0;
+  padding: 0 var(--space-32);
+  background: var(--bg-app);
+  border-bottom: var(--stroke-1) solid var(--border-default);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+.headerTitle {
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--font-size-13);
+  color: var(--text-muted);
+}
+
+.breadcrumbCurrent {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.content {
+  flex: 1;
+  padding: 28px var(--space-32);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+/* Below the design's desktop breakpoint the sidebar collapses to icons. */
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: 64px 1fr;
+  }
+
+  .brandTagline,
+  .groupLabel,
+  .navItem span,
+  .userText {
+    display: none;
+  }
+
+  .navItem {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .content {
+    padding: var(--space-20) var(--space-16);
+  }
+
+  .header {
+    padding: 0 var(--space-16);
+  }
+}

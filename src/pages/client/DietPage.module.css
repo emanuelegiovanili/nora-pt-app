@@ -1,0 +1,32 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-40) var(--space-20);
+  text-align: center;
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--bg-accent-subtle);
+  color: var(--color-blue-violet);
+}
+
+.title {
+  color: var(--text-primary);
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-medium);
+}
+
+.body {
+  max-width: 30ch;
+  color: var(--text-muted);
+  font-size: var(--font-size-13);
+  line-height: 1.5;
+}

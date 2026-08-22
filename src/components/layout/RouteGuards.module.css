@@ -1,0 +1,32 @@
+.splash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-20);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-chrome);
+}
+
+.brand {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-24);
+  color: var(--color-off-white);
+  letter-spacing: var(--letter-spacing-tight);
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-white-10);
+  border-top-color: var(--color-off-white);
+  border-radius: var(--radius-pill);
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

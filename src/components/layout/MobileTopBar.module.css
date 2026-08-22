@@ -1,0 +1,51 @@
+.topbar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  background: var(--bg-chrome);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  padding-top: env(safe-area-inset-top);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-4) var(--space-8) var(--space-8);
+  border-bottom: var(--stroke-1) solid var(--color-white-10);
+}
+
+.brandName {
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-20);
+  color: var(--color-off-white);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--line-height-flat);
+}
+
+.brandTagline {
+  font-size: var(--font-size-13);
+  color: var(--color-grey);
+  line-height: var(--line-height-flat);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-8) var(--space-12);
+}
+
+.signOut {
+  font-size: var(--font-size-12);
+  color: var(--color-grey);
+  transition: color var(--transition-fast);
+}
+
+.signOut:hover {
+  color: var(--color-off-white);
+}
