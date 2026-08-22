@@ -134,8 +134,9 @@ Segnalate nel codice con un commento `// NOTE:`:
 ## Database
 
 Lo schema **non è creato dall'app**: esiste già nel progetto Supabase `Noranutrizione`
-ed è popolato con dati reali. L'app è stata adattata ad esso, non viceversa. Non ci
-sono migration in questo repository: qualsiasi modifica allo schema va fatta a monte.
+ed è popolato. L'app è stata adattata ad esso, non viceversa. Le uniche migration in
+`supabase/migrations/` sono le due correzioni di sicurezza descritte più sotto, già
+applicate; qualsiasi modifica allo schema va fatta a monte.
 
 Il modello è su tre livelli:
 
@@ -167,18 +168,46 @@ Punti da conoscere prima di toccare il layer dati:
 - **Le sessioni non hanno stato "pending"**: un giorno senza riga in `sessions` è il
   giorno non ancora iniziato.
 
-### Sicurezza: da sistemare a monte
+### Sicurezza
 
-Il linter di Supabase segnala 16 errori `rls_references_user_metadata`. Le policy admin
-usano `auth.jwt() -> 'user_metadata' ->> 'role' = 'admin'`, ma `user_metadata` è
-scrivibile dal client: un cliente può chiamare `updateUser({ data: { role: 'admin' } })`
-e ottenere i permessi di admin. La correzione è usare `app_metadata` (scrivibile solo
-lato server) oppure un `SECURITY DEFINER` che legga `public.users.role`.
+Tre percorsi di scalata al ruolo admin sono stati chiusi il 22/08/2026. Le
+migration applicate sono in `supabase/migrations/` a scopo di revisione — lo
+schema resta gestito lato Supabase, quelle sono le uniche due che questo
+repository ha prodotto.
 
-Inoltre `public.create_user_profile(...)` è `SECURITY DEFINER` ed eseguibile dal ruolo
-`anon`, quindi consente di creare profili arbitrari — incluso uno con ruolo admin.
+Cosa c'era:
 
-Nessuna delle due cose è stata modificata da questo repository.
+1. **Policy admin basate su `user_metadata`.** Quindici policy usavano
+   `auth.jwt() -> 'user_metadata' ->> 'role' = 'admin'`. Quel campo è scrivibile
+   dal client: bastava `updateUser({ data: { role: 'admin' } })` per ottenere
+   accesso admin su tutte le tabelle. Ora chiamano `public.is_admin()`, che legge
+   `public.users.role` — la stessa forma che `client_diets` e
+   `client_notifications` già usavano.
+2. **Il trigger di signup copiava il ruolo dal metadata.** `handle_new_user()`
+   leggeva `raw_user_meta_data->>'role'`, quindi una registrazione che chiedeva
+   `admin` creava un profilo admin. Ora i profili nascono sempre `client`.
+3. **`create_user_profile()` era invocabile senza login.** È `SECURITY DEFINER` e
+   fa `ON CONFLICT DO UPDATE SET role`: chiunque poteva promuovere un account
+   esistente passandone l'id. L'EXECUTE è ora limitato a `service_role`.
+
+Verificato simulando i ruoli in transazione: l'admin mantiene l'accesso completo
+anche con `user_metadata` vuoto; un client che si mette `role: admin` nel metadata
+resta confinato ai propri dati. L'advisor di Supabase è passato da **16 errori a
+zero**.
+
+**Per creare un nuovo admin** serve ora un UPDATE esplicito:
+
+```sql
+update public.users set role = 'admin' where email = 'indirizzo@esempio.it';
+```
+
+Restano due warning, entrambi accettati:
+
+- `is_admin()` è eseguibile da `authenticated` — necessario, perché le policy RLS
+  la valutano con i privilegi del chiamante. Non espone nulla: restituisce un
+  booleano sul chiamante stesso.
+- *Leaked password protection* disabilitata: è un'impostazione di Supabase Auth
+  (Authentication → Policies), non SQL, da attivare dalla dashboard.
 
 ---
 
