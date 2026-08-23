@@ -7,13 +7,16 @@
 // Ogni riempimento, testo, raggio, padding e gap è agganciato alle variabili
 // Nora: cambiando un token, la schermata segue.
 //
-// Pass this body to use_figma as-is. NON VALIDATO A SCHERMO: scritto mentre il
-// canale di scrittura era bloccato, quindi va verificato con uno screenshot
-// dopo la prima esecuzione.
+// Pass this body to use_figma as-is. Lo script è idempotente: rimuove la
+// versione precedente della schermata prima di ricostruirla.
 
 const page = await figma.getNodeByIdAsync('210:40');
 await figma.setCurrentPageAsync(page);
 const section = await figma.getNodeByIdAsync('218:5');
+
+for (const child of [...section.children]) {
+  if (child.name === 'Sessione — /app') child.remove();
+}
 
 await figma.loadFontAsync({ family: 'Mina', style: 'Regular' });
 await figma.loadFontAsync({ family: 'Roboto', style: 'Regular' });
@@ -79,6 +82,21 @@ function icon(name, colorVar) {
   return f;
 }
 
+// `.weekArrow` is a 32x32 tap target around a 16px glyph — the box is
+// transparent at rest, but it is what puts the chevrons where the app has them.
+function iconButton(name, colorVar) {
+  const btn = figma.createAutoLayout('HORIZONTAL', { name: `Arrow ${name}` });
+  btn.fills = [];
+  btn.primaryAxisAlignItems = 'CENTER';
+  btn.counterAxisAlignItems = 'CENTER';
+  radius(btn, V.r6);
+  btn.primaryAxisSizingMode = 'FIXED';
+  btn.counterAxisSizingMode = 'FIXED';
+  btn.resize(32, 32);
+  btn.appendChild(icon(name, colorVar));
+  return btn;
+}
+
 /* ------------------------------------------------------------ device frame */
 const screen = figma.createFrame();
 screen.name = 'Sessione — /app';
@@ -127,14 +145,18 @@ avatar.appendChild(await txt('MR', 'Nora/Body Strong/13', V.textOnChrome, 'Initi
 account.appendChild(await txt('Esci', 'Nora/Label/12', V.textFaint, 'Esci'));
 
 /* ---------------------------------------------------------- content column */
+// 350px wide and centred (--mobile-content-width), with the 12px inset that
+// SessionePage adds on top of it, and the layout's 16px top padding.
 const content = figma.createAutoLayout('VERTICAL', { name: 'Content' });
 content.fills = [];
 content.setBoundVariable('itemSpacing', V.s12);
+content.setBoundVariable('paddingLeft', V.s12);
+content.setBoundVariable('paddingRight', V.s12);
 screen.appendChild(content);
 content.layoutSizingHorizontal = 'FIXED';
 content.resize(350, content.height);
 content.x = 20;
-content.y = 76;
+content.y = 72;
 
 const header = figma.createAutoLayout('VERTICAL', { name: 'Programme header' });
 header.fills = [];
@@ -151,10 +173,10 @@ weekNav.primaryAxisAlignItems = 'SPACE_BETWEEN';
 header.appendChild(weekNav);
 weekNav.layoutSizingHorizontal = 'FILL';
 weekNav.layoutSizingVertical = 'FIXED';
-weekNav.resize(350, 32);
-weekNav.appendChild(icon('chevron-left', V.textMuted));
+weekNav.resize(weekNav.width, 32);
+weekNav.appendChild(iconButton('chevron-left', V.textMuted));
 weekNav.appendChild(await txt('Settimana 4', 'Nora/Label/12', V.textMuted, 'Week'));
-weekNav.appendChild(icon('chevron-right', V.textMuted));
+weekNav.appendChild(iconButton('chevron-right', V.textMuted));
 
 /* -------------------------------------------------- "Prossima sessione" card */
 const nextCard = figma.createAutoLayout('VERTICAL', { name: 'Prossima sessione' });
@@ -320,12 +342,13 @@ body.setBoundVariable('itemSpacing', V.s10);
 openDay.appendChild(body);
 body.layoutSizingHorizontal = 'FILL';
 
+// Quattro esercizi: è quanto entra nel viewport insieme a Giorno D, così la
+// schermata mostra anche lo stato "giorno non iniziato" senza tagliarlo.
 const EXERCISES = [
   ['1', 'Panca piana bilanciere', 5, 2, '6', '131'],
   ['2', 'Lat machine presa larga', 4, 2, '10', '61.5'],
   ['3', 'Military press manubri', 4, 2, '10', '17'],
-  ['4', 'Rematore bilanciere', 4, 2, '10', '88'],
-  ['5', 'Curl bilanciere EZ', 3, 2, '12', '32.5'],
+  ['4', 'Curl bilanciere EZ', 3, 2, '12', '32.5'],
 ];
 for (const e of EXERCISES) {
   const row = await exerciseRow(...e);
@@ -352,9 +375,12 @@ tabBar.setBoundVariable('paddingBottom', V.s20);
 screen.appendChild(tabBar);
 tabBar.layoutSizingHorizontal = 'FIXED';
 tabBar.layoutSizingVertical = 'FIXED';
-tabBar.resize(390, 64);
+// 72, non il token --tabbar-height (64): quello riserva solo lo spazio in fondo
+// al contenuto. La barra vera è alta quanto il suo contenuto — icona 16 + gap 10
+// + etichetta 10 + 8/8 di padding = 52 — più i 20 di inset inferiore.
+tabBar.resize(390, 72);
 tabBar.x = 0;
-tabBar.y = 780;
+tabBar.y = 844 - 72;
 
 const navShadow = (await figma.getLocalEffectStylesAsync()).find(s => s.name === 'Nora/Shadow/Nav');
 if (navShadow) await tabBar.setEffectStyleIdAsync(navShadow.id);
@@ -383,8 +409,16 @@ for (const [iconName, label, active] of [
   tabBar.appendChild(tab);
   tab.layoutSizingHorizontal = 'FIXED';
   tab.resize(44, tab.height);
+  // `.tab` is 44px wide but the label is allowed to run past it — clipping is
+  // what cut "Impostazioni" in half.
+  tab.clipsContent = false;
   tab.appendChild(icon(iconName, active ? V.textPrimary : V.textFaint));
   tab.appendChild(await txt(label, 'Nora/Micro/10', active ? V.textPrimary : V.textFaint, 'Label'));
 }
 
-return { screenId: screen.id, exercises: EXERCISES.length };
+// contentBottom deve restare sopra la tab bar (780), altrimenti Giorno D si taglia.
+return {
+  screenId: screen.id,
+  exercises: EXERCISES.length,
+  contentBottom: content.y + content.height,
+};
